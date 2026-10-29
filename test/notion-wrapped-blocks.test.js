@@ -36,3 +36,34 @@ test('内容块是直接子元素（老结构）结果不变', async () => {
   const r = await parse(`<div class="notion-page-content">${text('a', '第一段')}${li('b', '列表一')}</div>`);
   assert.deepStrictEqual(r.blocks.map(b => b.type), ['paragraph', 'bulleted_list']);
 });
+
+test('混合直接块与包装块不会丢失后半篇', async () => {
+  const r = await parse(`<div class="notion-page-content">${text('a', '开头')}<div><div>${text('b', '后半篇')}</div></div></div>`);
+  assert.deepStrictEqual(r.blocks.map(b => b.content), ['开头', '后半篇']);
+});
+
+test('滚动实际容器收集被卸载的块，保留顺序且还原位置', async () => {
+  const browser = await crawler.ensureBrowser();
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  try {
+    await page.setContent(`<div id="scroll" style="height:200px;overflow-y:auto"><div class="notion-page-content" style="height:2000px;position:relative"></div></div>`);
+    await page.evaluate(() => {
+      const scroller = document.getElementById('scroll');
+      const area = document.querySelector('.notion-page-content');
+      const render = () => {
+        const start = Math.floor(scroller.scrollTop / 100);
+        area.innerHTML = Array.from({length: Math.min(4, 20 - start)}, (_, offset) => {
+          const i = start + offset;
+          return `<div style="position:absolute;top:${i * 100}px" data-block-id="b${i}" data-block-type="text"><div data-content-editable-leaf="true">段落${i}</div></div>`;
+        }).join('');
+      };
+      scroller.addEventListener('scroll', render);
+      scroller.scrollTop = 500;
+      render();
+    });
+    const r = await page.evaluate(async code => { eval(code); return collectNotionPage(); }, CODE);
+    assert.deepStrictEqual(r.blocks.map(b => b.content), Array.from({length:20}, (_, i) => `段落${i}`));
+    assert.strictEqual(await page.evaluate(() => document.getElementById('scroll').scrollTop), 500);
+  } finally { await ctx.close(); }
+});

@@ -2,7 +2,7 @@
 // 将 Notion DOM 结构转换为中间 JSON 表示
 // 支持旧版 class 检测 + 新版 data-block-type 检测
 
-function parseNotion() {
+function parseNotion(elements) {
   const title = getNotionTitle();
   const links = [];
 
@@ -37,21 +37,77 @@ function parseNotion() {
     throw new Error(`无法找到Notion页面内容。body.class="${bodyClasses}", main=${!!mainEl}, divs=${divCount}, blocks=${blockCount}, url=${location.href}`);
   }
 
-  const blocks = parseNotionBlocks(topLevelBlocks(contentArea), links, 0);
+  const blocks = parseNotionBlocks(elements || topLevelBlocks(contentArea), links, 0);
   return { type: 'notion', title, blocks, links };
 }
 
 // 正文区域里的顶层内容块，按文档顺序。
 // 老结构里它们就是 contentArea 的直接子元素；现在的 notion.site 公开页在中间
 // 多套了好几层 div，只遍历直接子元素会一个块都认不出来，发布出去正文为空。
-// 所以直接子元素里没有块时，改取「外面没有别的块包着」的 [data-block-id]。
+// 递归穿过布局包装，但保留已识别块内部的列表、分栏等结构。
 function topLevelBlocks(area) {
-  const direct = Array.from(area.children);
-  if (direct.some(el => el.hasAttribute && el.hasAttribute('data-block-id'))) return direct;
-  return Array.from(area.querySelectorAll('[data-block-id]')).filter(el => {
-    const outer = el.parentElement && el.parentElement.closest('[data-block-id]');
-    return !outer || !area.contains(outer);
-  });
+  const blocks = [];
+  function visit(parent) {
+    for (const child of parent.children) {
+      if (getNotionBlockType(child)) blocks.push(child);
+      else visit(child);
+    }
+  }
+  visit(area);
+  return blocks;
+}
+
+// The logged-in Notion app virtualizes long documents. Collect snapshots while
+// scrolling, since earlier blocks disappear from the DOM as later ones mount.
+async function collectNotionPage() {
+  const area = document.querySelector('.notion-page-content');
+  if (!area) return parseNotion();
+  let scroller = area.parentElement;
+  while (scroller && !(scroller.scrollHeight > scroller.clientHeight &&
+    /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+  if (!scroller) scroller = document.scrollingElement;
+  if (!scroller) return parseNotion();
+  const original = scroller.scrollTop;
+  const collected = new Map();
+  const settle = () => new Promise(resolve => setTimeout(resolve, 160));
+  try {
+    scroller.scrollTop = 0;
+    await settle();
+    let bottomPasses = 0;
+    for (let step = 0; step < 250; step++) {
+      for (const el of topLevelBlocks(area)) {
+        const id = el.getAttribute('data-block-id') || el;
+        const clone = el.cloneNode(true);
+        // Preserve the loaded URL when srcset or lazy loading selected it.
+        const originals = el.querySelectorAll('img');
+        clone.querySelectorAll('img').forEach((img, i) => {
+          const src = originals[i].currentSrc || originals[i].src;
+          if (src && !src.startsWith('blob:')) img.setAttribute('src', src);
+        });
+        // Virtualization can briefly replace a loaded block with an empty shell.
+        // Keep the populated snapshot rather than erasing previously read text.
+        const previous = collected.get(id);
+        if (!previous || clone.textContent.length >= previous.textContent.length) {
+          collected.set(id, clone);
+        }
+      }
+      const bottom = scroller.scrollHeight - scroller.clientHeight;
+      if (scroller.scrollTop >= bottom - 2) {
+        if (++bottomPasses >= 3) {
+          const result = parseNotion([...collected.values()]);
+          if (!result.blocks.length) throw new Error('Notion 正文尚未加载，请稍后重试');
+          return result;
+        }
+      } else {
+        bottomPasses = 0;
+        scroller.scrollTop = Math.min(bottom, scroller.scrollTop + Math.max(200, scroller.clientHeight * 0.7));
+      }
+      await settle();
+    }
+    throw new Error('Notion 正文未能完整加载，请稍后重试');
+  } finally {
+    scroller.scrollTop = original;
+  }
 }
 
 function getNotionTitle() {

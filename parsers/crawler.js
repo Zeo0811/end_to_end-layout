@@ -279,8 +279,7 @@ async function crawl(url) {
       // 等待页面内容充分渲染
       await page.waitForTimeout(5000);
 
-      // 滚动页面确保所有内容（包括视频）都加载
-      await autoScroll(page);
+      // Notion 内容在解析阶段边滚动边收集，不能滚完后只读取最后一屏。
       // 等待视频元素出现（Notion 视频懒加载）
       await page.waitForSelector('video, [data-block-type="video"]', { timeout: 10000 }).catch(() => {});
       await page.waitForTimeout(3000);
@@ -314,9 +313,9 @@ async function crawl(url) {
       result = await Promise.race([
         page.evaluate((parserCode) => {
           eval(parserCode);
-          return parseNotion();
+          return collectNotionPage();
         }, notionParserCode),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Notion 解析超时')), PARSE_TIMEOUT)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Notion 解析超时')), 60000)),
       ]);
     } else {
       // 飞书：scrollAndCollect 会滚动页面触发虚拟滚动加载
