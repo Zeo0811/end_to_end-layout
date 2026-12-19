@@ -1,0 +1,1157 @@
+{
+ "type": "feishu",
+ "title": "‌⁤‍​‍​‌⁣‌​​⁤⁣​‌⁣​﻿​⁢​⁡⁡⁤​​‌⁤‬​​‬‬​‌​﻿⁢‍​﻿‬⁣​﻿‬‍⁣⁢‌穿透「solved JEPA」迷雾（终稿）",
+ "blocks": [
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-01.png",
+   "caption": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "作者：周哈里（AI创业者、a16z Scout）<br>题图：GPT-6.3 Astra"
+  },
+  {
+   "type": "paragraph",
+   "content": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "<strong>TLDR</strong>"
+  },
+  {
+   "type": "bulleted_list",
+   "items": [
+    {
+     "content": "<br>12 月 13 日晚，浙大博一学生孙俊涵在 X 发三行字称「彻底解决了 JEPA」，又在评论区补了一句「LLMs really are the wrong path」。原帖引来 Yann LeCun 留下一双 👀，浏览量已近 1,230 万。JEPA 是 LeCun 力推、不靠逐帧生成画面而从视频理解物理世界的路线，<strong>一旦跑通，机器人与自动驾驶有望大幅降低采数据和算力门槛</strong>。但截至本文发布，新作论文与代码仍未公布，中文社区已演变成一场针对「嘉豪」式高调宣言的群嘲，清华合作导师赵昊则称新论文「正在赶工」。",
+     "children": []
+    },
+    {
+     "content": "<br>据本文考证，孙的团队押注的新方向很可能不再把视觉语言大模型直接绑在动作输出上，而是<strong>把底层换成参数极小的世界模型负责高频控制，需要规划或纠偏时再借力更强模型指导，并靠少量示范适应新任务</strong>。",
+     "children": []
+    },
+    {
+     "content": "<br>我们就这一方向采访多位头部实验室研究员和具身从业者：与网络群嘲不同，多数人听完后认为，<strong>“还是很不错”、“如果能做扎实，是顶会 best paper 水准”</strong>。孙在此前已有两篇公开论文，<strong>11 月发表的旧作 SADL 刚在前天 12 月 17 日获 ICLR 录用</strong>。",
+     "children": []
+    },
+    {
+     "content": "<br>我们实测了他 11 月公开的旧模型，开源社区也做了自然背景对照：<strong>旧模型在熟悉仿真环境里反应极快、很稳，但换了房间布局，或让目标图与眼前画面的背景不再一致，成绩就会大幅下滑</strong>；网上照着群聊截图赶写的几起第三方「复现」各有简化条件，我们不认为能等同孙的新作。至于广为流传的「1% 算力替代 GPT」出自网友的假设推演，非孙本人所写。",
+     "children": []
+    }
+   ]
+  },
+  {
+   "type": "divider"
+  },
+  {
+   "type": "paragraph",
+   "content": "今天，12 月 19 日凌晨 5:23，天还没亮，孙俊涵还在 GitHub 上逐条回复贡献者、合并旧项目 SADL 的代码补丁；前后半小时里，他连续回复十九条讨论，清掉了两座旧仓库清晨刚冒出的九个提问。"
+  },
+  {
+   "type": "paragraph",
+   "content": "这名浙大计算机学院博一学生，此刻正处在一场海内外 AI 圈围观与群嘲的风暴眼中心。"
+  },
+  {
+   "type": "paragraph",
+   "content": "六天前的 12 月 13 日晚，他在 X 发了三行字，称自己「彻底解决了 JEPA」，并承诺开源，随后又补了一句「LLMs really are the wrong path」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "次日流传的微信聊天更为激进：<strong>「整个世界都会被我改变了」、「现在所有的 VLA、WAM、JEPA 全部错误，LLM 也是」、「以后不用我的模型架构真就落伍」</strong>。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-02.png",
+   "caption": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "截至 12 月 19 日清晨，原帖浏览已近 1,230 万，Yann LeCun 在底下留了个 👀。一位法国网友转发时写道：「全世界都在屏住呼吸。」"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-03.png",
+   "caption": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "美股投资圈开始追问这会不会是下一个 DeepSeek 时刻，A 股接连走出两只涨停概念股。"
+  },
+  {
+   "type": "paragraph",
+   "content": "但承诺开源的新作迟迟未见下文，中文社区很快转向嘲讽：有人戏称这是「具身智能也有自己的室温超导」，更多人给他贴上「嘉豪」标签，送进了「年终 AI 嘉豪榜」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "喧嚣之外，要判断这场风波究竟触及了什么实质问题，得先回到 JEPA 这条技术路线本身。"
+  },
+  {
+   "type": "paragraph",
+   "content": "过去几年，大语言模型能在写代码、写文章上突飞猛进，靠的是互联网上现成的海量文本。一走出屏幕，<strong>真实物理世界里并没有现成的「机器人动作互联网」</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "真要靠人一台台机器、一个个场景去采动作数据，又贵又慢；让生成式模型逐帧复原完整视觉细节，算力账单又太高。"
+  },
+  {
+   "type": "paragraph",
+   "content": "LeCun 去年创立 AMI、今年又融了超 10 亿美元，押注的 JEPA 正想绕开这道死结：<strong>不费力气逐像素复原整幅画面，而是直接从海量普通视频里学习变化规律</strong>，像人一样在抽象空间里预判世界下一刻怎么变，再据此行动。"
+  },
+  {
+   "type": "paragraph",
+   "content": "Meta 去年的 V-JEPA 2 在海量普通视频预训练后，只追加不到 62 小时机器人录像，就让机械臂在陌生实验室完成了基础抓放。"
+  },
+  {
+   "type": "paragraph",
+   "content": "不过它在推理决策时仍要在线搜索候选动作，在 RTX 4090 上每规划一步耗时十几秒，离实时、通用的物理控制还有距离。"
+  },
+  {
+   "type": "paragraph",
+   "content": "如果真有人把这条路跑快、跑通，机器人与自动驾驶就能大幅减少对真机采数据和像素级算力的依赖。"
+  },
+  {
+   "type": "paragraph",
+   "content": "顺着孙俊涵 11 月底在问答和访谈里反复讲过的思路往回拼，这个还没露面的「solved JEPA」并非无迹可寻。"
+  },
+  {
+   "type": "paragraph",
+   "content": "在那场问答里，他把机器人控制按快慢分层，明确不建议沿着 π₀.₅ 这类大规模 VLA 去堆一个巨型世界动作模型。"
+  },
+  {
+   "type": "paragraph",
+   "content": "在他看来，JEPA 省掉像素重建后，真正值钱的是把底层做小、做轻，放进负责高速反射的 System 0。"
+  },
+  {
+   "type": "paragraph",
+   "content": "讲到这里，他在镜头前补了一句：「我们也做出来了，是 System 0 这样的一个东西，会跟大家见面。」随后答问时，他也举例展示过拿更强的运动策略当「老师」去教几毫秒响应的小模型。"
+  },
+  {
+   "type": "paragraph",
+   "content": "把这些线索拼起来，他们押注的很可能是一套更轻巧的闭环：不把视觉语言大模型硬绑在高频动作输出上，而是<strong>让参数极小的底层模型专门处理高速控制与跨任务迁移，需要规划或纠偏时再借力更强的模型提供指导，并靠少量示范和持续反馈在现场快速适应新环境</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "在论文和代码公布前，这只是基于现有线索的推演。"
+  },
+  {
+   "type": "paragraph",
+   "content": "据我们向一线 AI 研究员了解，同行的反应与社交媒体上的激烈嘲讽并不相同：国内头部大模型实验室的一位后训练研究员听完这套设想后认为，<strong>如果真能把这套闭环做扎实，就是顶会 best paper 水准的工作</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "也有同行觉得，思路本身站得住脚，惹出争议的是口号喊得太满，把「彻底解决 JEPA」和「LLM 走错了路」放在了论文和代码前面。"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 17 日晚八点多，ICLR 2027 放榜，持续四天的争论突然转向。"
+  },
+  {
+   "type": "paragraph",
+   "content": "小红书上流出一张群聊截图，配文写着「JEPA 神没中，我们中了」，底下压着一张 OpenReview 拒稿缩略图，论文简称为 INTACT。"
+  },
+  {
+   "type": "paragraph",
+   "content": "顺着糊掉的副标题翻阅 OpenReview 原档，被拒的 48855 号投稿来自得州大学奥斯汀分校，做的是冻结大模型上的隐空间推理，与孙俊涵 7 月的机器人控制论文 INTACT 只是重名。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-04.png",
+   "caption": "图源：arXiv、OpenReview​"
+  },
+  {
+   "type": "paragraph",
+   "content": "<strong>孙俊涵 11 月的另一篇 JEPA 论文 SADL 拿到了这届 ICLR 的录用。</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "今年 ICLR 改成四分制，2 分倾向拒稿、3 分倾向接收；SADL 审稿时一度拿到 2、2、3，一位审稿人直到最后仍嫌他自造的术语古怪，还是看在补充实验结果的份上，在 11 月中旬把分数从 2 改成了 3。"
+  },
+  {
+   "type": "paragraph",
+   "content": "放榜当晚快十一点，一个与孙俊涵小红书同名的知乎账号「凡星的圣龙」在一条高赞质疑帖下留了长评，解释 7 月和 11 月两篇论文为何出现完全相同的 95.33% 成功率。"
+  },
+  {
+   "type": "paragraph",
+   "content": "次日，SADL 修订版 v2 上线 arXiv。"
+  },
+  {
+   "type": "paragraph",
+   "content": "SADL 是 11 月的旧作，不是 12 月 13 日预告的新作。如果这几天只刷过零碎截图，可以先按时间线快速对一遍表。"
+  },
+  {
+   "type": "divider"
+  },
+  {
+   "type": "h2",
+   "content": "事件时间线<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "<strong>2026年3月17日</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "孙俊涵在浙大论坛与 GitHub 提问：跑 TinyVLA 示例时，日志里的<strong>梯度范数为何一直显示 0</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "<strong>7月至11月</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "陆续发布并开源动作控制论文 INTACT 与防坍塌论文 SADL，任上海 RoboParty Lab 核心研究员；11 月 19 日 LeCun 在 SADL 下回复<strong>「Nice 👏」</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "<strong>12月13日至14日</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "13 日晚<strong>发推称彻底解决 JEPA</strong>、LLM 走错了路；14 日凌晨 LeCun 回 👀，开发者 Evan 当晚凭群聊截图赶写出一版代码，掀起第三方复现潮。"
+  },
+  {
+   "type": "paragraph",
+   "content": "<strong>15日至16日</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "15 日知乎质疑两篇论文出现相同的 95.33% 成功率，浙大导师章国锋微信截图流出，LeCun 劝法国网友先看结果；16 日 <strong>A 股两只概念股涨停</strong>，清华合作导师赵昊所在小群的聊天截图广为流传。"
+  },
+  {
+   "type": "paragraph",
+   "content": "<strong>17日至19日清晨</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "17 日出现点名 SADL 的数学反例论文，涨停的千里科技澄清技术尚未装车，当晚 <strong>ICLR 录用 SADL</strong>、知乎出现长评回应；18 日 SADL v2 上线，赵昊登台称新论文「正在赶工」；19 日清晨孙俊涵关闭 3 月旧帖并回复两座旧仓库的提问与补丁，新作仍未公开。"
+  },
+  {
+   "type": "divider"
+  },
+  {
+   "type": "h1",
+   "content": "一、失真的「实锤」<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "孙俊涵本科读物理，保送直博，今年刚进博一。小红书高赞评论很快拿他的资历提出质疑，有人认为直博生可信度几乎为零，底下获千余赞的回复写道：「本质上就是一个读了一两个月论文的本科生」。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-05.png",
+   "caption": "图源：小红书评论区​"
+  },
+  {
+   "type": "paragraph",
+   "content": "核对公开署名，他的产出节奏并不慢：今年 4 月浙大机械臂论文 LAMP 里已有他的名字，7 月以一作发了 INTACT，11 月上海的 RoboParty Lab 介绍他时写的是核心研究员。"
+  },
+  {
+   "type": "paragraph",
+   "content": "不过中文互联网里传得最广、常被拿来质疑他「水平不够」的一张图，来自 2026 年 3 月 17 日晚的浙大校园论坛。"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 14 日傍晚，这张打码截图四处转发，标题末尾写着「梯度显示 0 好奇怪」，配文大多在嘲讽：「十个月前还不知道梯度是啥，约等于告诉我小学生解决了十大数学难题。」"
+  },
+  {
+   "type": "paragraph",
+   "content": "原帖问的是终端日志里<strong>「梯度显示 0」</strong>，也就是监控读数异常。"
+  },
+  {
+   "type": "paragraph",
+   "content": "截图在自媒体间搬运，<strong>「显示」二字很快丢了</strong>：当晚就有财经快讯写成「3 月还不知道梯度消失」，到 16 日连替他说话的人都记成了「问 loss 为什么是 0」，意思完全传反了。"
+  },
+  {
+   "type": "paragraph",
+   "content": "当晚十点半刚过，他在校园论坛发帖后不到二十分钟，便去 GitHub 的 RoboTwin 仓库提交了第 285 号 issue。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-06.png",
+   "caption": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "他当时只是按示例跑 10 亿参数的 TinyVLA，还没加自己的代码：训练已走上百步，loss 和学习率都在正常衰减，唯独日志里监控梯度的 grad_norm 始终打着 0.0。"
+  },
+  {
+   "type": "paragraph",
+   "content": "顺着 RoboTwin 当时的依赖清单往下查，示例脚本开了 BF16 和 ZeRO-2，却把 DeepSpeed 锁死在了 0.9.5 版本——这个旧版把更新梯度范数的代码只写在了 FP16 分支下，<strong>开着 BF16 走 ZeRO-2，模型权重照常迭代，日志读数却永远卡死在 0.0</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "这是微软 DeepSpeed 2023 年引入、在 0.10.0 才修掉的已知 bug。我们在仓库指定的搭配下用两版源码本地复现：每一步权重更新完全一致，loss 都从 2.5 降到 0.114，唯独 0.9.5 的 grad_norm 全程贴地为 0.0。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-07.png",
+   "caption": "图源：DeepSpeed 源码，本文测试​"
+  },
+  {
+   "type": "paragraph",
+   "content": "那条 issue 挂在 GitHub 上九个月零回复，直到 12 月 19 日凌晨才由孙俊涵本人关闭。"
+  },
+  {
+   "type": "paragraph",
+   "content": "至于「年初还不懂梯度」，大三时孙俊涵已在小红书发过跟着斯坦福 CS231n 手写梯度下降的作业。今年 3 月他撞上的，按仓库指定环境实测可复现为底层框架的日志故障。"
+  },
+  {
+   "type": "paragraph",
+   "content": "除了那张断章取义的论坛截图，几张围绕导师与圈内人的微信截图也在转发中失真。"
+  },
+  {
+   "type": "paragraph",
+   "content": "14 日深夜，网传清华合作导师赵昊的聊天与朋友圈截图广为转发：他自称「天生是引爆流量的圣体」，说自己对一二级市场产业周期和学术史的理解，配上一个「二十岁出头每天只睡三个小时疯狂做实验的 big boy」，就能在选定的引爆点课题上把全世界流量吸引过来。"
+  },
+  {
+   "type": "paragraph",
+   "content": "小红书一条评论获六千六百余赞：<strong>「嘉还是老的豪」</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "16 日晚流出的另一段小群聊天里，把孙俊涵比作自己职业生涯集大成之作、「第五张专辑」的确实是赵昊，但最刺眼的「学术圈现在就是要被毁灭的」其实出自小群另一位同行 Weiyang Jin。"
+  },
+  {
+   "type": "paragraph",
+   "content": "Weiyang Jin 当夜公开致歉，称通宵发牢骚被群友转出，随后仍有自媒体把这句话安在赵昊名下。"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 18 日下午四点多，小红书流出两段不同机位的圆桌实录，赵昊手持麦克风登台公开回应了这场风波。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-08.png",
+   "caption": "图源：小红书 · Michelle，12 月 18 日圆桌实录​"
+  },
+  {
+   "type": "paragraph",
+   "content": "按赵昊台上的回忆，他大概是今年四五月认识孙俊涵的，先带他做经典表征学习，时间线正好接上 3 月那条论坛提问；后来获 ICLR 录用的 SADL 是他出的题，核心的供需平衡思路来自孙俊涵自己。"
+  },
+  {
+   "type": "paragraph",
+   "content": "谈到孙俊涵为何如此兴奋，赵昊拿既往 JEPA 在具身智能里「还不太 work」作对比，称孙<strong>「最近这一波实验」「就确实特别 work」</strong>，「以前确实没有人做出这个结果」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "他也坦承自己有责任：孙曾打来电话，自己一贯以鼓励为主，「我总不能说你不行吧」，如果当时严厉否定，大概不会有那条推文。"
+  },
+  {
+   "type": "paragraph",
+   "content": "赵昊把已挂出的两篇论文和「正在赶工」的新论文都称为扎实工作，但现场未透露新一轮实验的任务、参数量与成绩。"
+  },
+  {
+   "type": "paragraph",
+   "content": "他还顺口夸了一句，INTACT 涨到 1,300 多星、「居然没有任何人提 issue」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "其实 8 月和 9 月间仓库关掉过三条，包括后文会细查的历史动作泄露问题，只是 18 日下午他登台时未关闭数恰好为零。"
+  },
+  {
+   "type": "paragraph",
+   "content": "孙俊涵在浙大的直属导师章国锋，15 日流出的微信语气要冷静得多，只说学生有点太激动，纯仿真训练的 1,800 万参数小模型在真机抓放上已做到八成以上。"
+  },
+  {
+   "type": "paragraph",
+   "content": "小红书上有人替章国锋的克制辩解，说他「用词也相对谦虚和谨慎」，「总不能当老师的站出来说自己学生有精神病吧」；而在另一条热帖底下，有上千赞的评论写着「怎么看着他们好像都想说自己是头功」，底下有条回复反问：<strong>「那是不是说明其实是真有东西，不然谁会抢功」</strong>，也攒了六百多个赞。"
+  },
+  {
+   "type": "h1",
+   "content": "二、实测 INTACT 与 SADL<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 13 日预告的新作还没露面，眼下能放上实验台实测的有三份材料：他 7 月的动作控制论文 INTACT、11 月的防坍塌论文 SADL，以及 12 月 14 日章国锋团队用 1,800 万参数版 INTACT 做的真机报告 InSpatio R2S2R，这份报告孙俊涵没有署名。"
+  },
+  {
+   "type": "paragraph",
+   "content": "圈内人听到「completely solved JEPA」的第一反应，就像听到「彻底解决了 Transformer」，因为 JEPA 并非某一道单点算法题，而是一整类架构思想。"
+  },
+  {
+   "type": "paragraph",
+   "content": "按 LeCun 2022 年的路线图，JEPA 想省掉生成模型复原整幅画面的「像素税」：人判断杯子掉下桌子会不会碎，不用在脑子里渲染每一滴水珠和木纹反光，只需要推演关键状态的变化。"
+  },
+  {
+   "type": "paragraph",
+   "content": "可要把这套思想做通，眼前横着几道难题：怎么防止模型偷懒把所有画面都认成同一个无意义的常数，也就是行内说的<strong>表征坍塌</strong>；怎么处理同一动作对应多种未来的不确定性；以及算清下一步之后，怎么反推机器人当下该怎么动手。"
+  },
+  {
+   "type": "h2",
+   "content": "INTACT 的地图边界<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "7 月发布的 INTACT 解决从预测走向控制这一步。"
+  },
+  {
+   "type": "paragraph",
+   "content": "以 LeCun 团队今年 3 月发的 LeWorldModel 为例，简称 LeWM，模型学会了动作后果，真要指挥机器人干活时，还得在测试时随机采样搜索几千条候选路线，算得极慢。"
+  },
+  {
+   "type": "paragraph",
+   "content": "INTACT 省掉在线搜索，把当前画面和目标画面交给动作网络直接出动作。"
+  },
+  {
+   "type": "paragraph",
+   "content": "在推积木任务 PushT 上，搜 9,000 条候选要 1.48 秒，直接输出只要 <strong>4.8 毫秒</strong>；论文在真机按铃实验里用单张 RTX 5060 规划只要十五六毫秒，二十次测试里按中十一到十三次。"
+  },
+  {
+   "type": "paragraph",
+   "content": "拿目标图直接输出动作并不是首创。今年 10 月，同期世界模型论文 LeWAM 的一作 Minghao Fu 在 X 上肯定了 INTACT 的独立贡献，同时直问为什么不直接叫「目标条件策略」，也在另一条回复里批评论文自造术语过多、读起来像 AI 写的。"
+  },
+  {
+   "type": "paragraph",
+   "content": "孙俊涵回应称同意把执行方式归作目标条件策略，并重申论文的核心贡献是用共享的动作与目标监督反过来塑形视觉表征，同时接受了对行文的批评。"
+  },
+  {
+   "type": "paragraph",
+   "content": "这回风波一起，Minghao Fu 调侃自己两个月前就用 1,700 万参数「彻底解决了 JEPA」，自嘲「尽力了，营销能力不如孙圣一根 😭」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "今年 9 月 8 日，一位开发者在 GitHub 指出，INTACT 默认参考前五步历史动作决定下一步，而公开评测代码误把专家正要做的当前动作抄了五遍喂进去，相当于考场上提前偷看答案。孙俊涵核实认错。"
+  },
+  {
+   "type": "paragraph",
+   "content": "这批 8 月公开权重在旧评测代码下原本过了 3,374/3,600 局。"
+  },
+  {
+   "type": "paragraph",
+   "content": "按 Hugging Face 文件指纹核对，<strong>作者把泄露的答案换回真实前五步动作后，同一批权重重测反而涨到 3,447 局</strong>；我们在本地单取其中 TwoRoom 900 局复跑，改前改后也都是 881 局。"
+  },
+  {
+   "type": "paragraph",
+   "content": "9 月 9 日下午，对方接着追问，真机刚开机哪来的前五步专家历史动作。当晚不到四小时，孙俊涵贴出从头训练的无历史版新成绩，同样过了 3,393 局。"
+  },
+  {
+   "type": "paragraph",
+   "content": "次日上午，这位开发者公开评价 <strong>INTACT 是潜空间世界模型里一座真正的里程碑</strong>，并请他放出权重；不到一小时，权重便提交上架。"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 19 日清晨五点多，孙俊涵在 GitHub 回复同行交代了这组无历史权重的加载方式。"
+  },
+  {
+   "type": "paragraph",
+   "content": "我们按他的说明在本地接通路径复跑 TwoRoom 900 局，三份权重分别过 297、294、298 局，<strong>总计 889/900，与他 9 月公开的九栏成绩表逐格吻合</strong>。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-09.png",
+   "caption": "图源：GitHub · INTACT​"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 16 日，知乎贴出一份 GPT 审计报告，怀疑 INTACT 训练集和测试集重叠，模型靠背答案拿高分。"
+  },
+  {
+   "type": "paragraph",
+   "content": "我们把孙俊涵团队 11 月公开的 INTACT+SADL 旧权重下载到本地，在经典仿真环境 TwoRoom 里测了三轮。"
+  },
+  {
+   "type": "paragraph",
+   "content": "这组模型单份约 900 万参数，在普通笔记本电脑 CPU 单线程上算完一次规划只要十来毫秒。"
+  },
+  {
+   "type": "paragraph",
+   "content": "TwoRoom 画面很简单，两间打通的屋子中间一堵带门洞的隔墙，模型看着起点和目标画面，操纵圆盘绕墙穿门走到终点。"
+  },
+  {
+   "type": "paragraph",
+   "content": "按公开代码核查数据切分，因为沿用了上游 LeWM 按时间窗口随机切分的做法，900 局评测里 767 次起终点画面曾在同一个训练片段里出现，其中 615 次在训练时直接把终点帧当成该起点画面的目标。"
+  },
+  {
+   "type": "paragraph",
+   "content": "论文附录也明确说明这不是按整局隔离的测试。不过，一位做 VLA 的开源开发者随后剔除全部涉及测试的轨迹从零重训，300 道题依然过了 290 多道。"
+  },
+  {
+   "type": "paragraph",
+   "content": "为了确认这批 11 月旧权重是不是只会死记硬背，我们加测了半路换目标：圆盘按原目标走到第 25 步时，突然把目标换成另一处新位置。"
+  },
+  {
+   "type": "paragraph",
+   "content": "下方图示这局圆盘已经逼近原终点，目标切到几乎正后方，下一拍立刻折返。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-10.png",
+   "caption": "图源：INTACT+SADL 公开权重，本文实测​"
+  },
+  {
+   "type": "paragraph",
+   "content": "<strong>284 组有效测试里，271 组改道抵达新目标</strong>；114 组已经过门、需要大角度折返的场次里，112 组第一步就掉头，最终 113 组抵达新目标。"
+  },
+  {
+   "type": "paragraph",
+   "content": "靠蒙头照抄起初那条轨迹走不出这个结果，但换目标本身还分不出它是靠旧路线拼凑，还是真理解了房间结构。为了检验它究竟有没有理解房间布局，我们把门挪开了。"
+  },
+  {
+   "type": "paragraph",
+   "content": "具体做法是不重训模型，将隔墙上的门洞整体向上或向下平移 16 个像素。"
+  },
+  {
+   "type": "paragraph",
+   "content": "门宽一直是圆盘直径的两倍，这次平移的距离超过圆盘自身宽度，眼前的实时画面和终点目标图全部按新门位重新渲染。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-11.png",
+   "caption": "图源：INTACT+SADL 公开权重，本文实测​"
+  },
+  {
+   "type": "paragraph",
+   "content": "门在原位时，三份不同种子权重测完 <strong>54/54 全过</strong>；门洞一挪，108 局里在原定 50 步内，<strong>默认每 25 步重看一次只过了 15 局</strong>，改成每 5 步重看升到 42 局。"
+  },
+  {
+   "type": "paragraph",
+   "content": "它并非完全看不见新门——不重训、把步数放宽到 100 步，默认组能一路追到 79 局；真把新门照旧画回老位置骗它，成绩又会跌回 37 局。问题出在紧凑步数里容易卡在墙边耽搁。"
+  },
+  {
+   "type": "paragraph",
+   "content": "再卡回原定 50 步，权重一动不动，只由人在新门洞后画一张刚过门的临时目标图，等圆盘穿门后再切回终点：<strong>同样每 5 步重看、同样 108 局，过关数立刻从 42 跳到 94</strong>；按旧门位置指错路，成绩则跌到 26 局。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-12.png",
+   "caption": "图源：INTACT+SADL 公开权重，本文实测​"
+  },
+  {
+   "type": "paragraph",
+   "content": "以上测的都是 11 月旧权重，不能替 12 月未公布的新作下结论；仅就这版 900 万参数模型而言，有没有人给对中途路标，紧凑步数下的过关数差出一倍多。"
+  },
+  {
+   "type": "h2",
+   "content": "撞车的 95.33%<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 15 日，知乎答主「Kitt在进化」贴出一组引人注目的对比，很快获得两千七百多赞：7 月发 INTACT 时没用 SADL，四项平均成功率是 <strong>95.33%</strong>；到了 11 月发表、12 月 17 日获 ICLR 录用的 SADL，附录表 19 里不加 SADL 的同款基线跌到 <strong>58.64%</strong>，加上 SADL 又精准涨回 <strong>95.33%</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "两篇论文四项任务各测 900 局、单项成绩报到小数点后两位，每差一局变动 0.11 个百分点，由此可唯一反推回四项过关数：合计都是 3,600 局过 3,432 局，但并非拿同一张旧表重贴，四项里一项持平、两项略降、一项补回，总和凑巧相等。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-13.png",
+   "caption": "图源：INTACT 表 2、SADL 表 19​"
+  },
+  {
+   "type": "paragraph",
+   "content": "17 日晚，「凡星的圣龙」在知乎回应称，7 月 INTACT 训练时让学习率随进度逐步调小，表 19 为了跟多任务训练统一设置，两组全用了固定学习率。"
+  },
+  {
+   "type": "paragraph",
+   "content": "到 18 日凌晨三点多，该账号仍在楼下逐条答疑；此前怀疑数据的网友早上五点半回去致歉，同时建议删掉只训一轮的对比。"
+  },
+  {
+   "type": "paragraph",
+   "content": "18 日上线的 SADL v2 在正文补了学习率说明，表 19 成绩未改。"
+  },
+  {
+   "type": "paragraph",
+   "content": "论文附录表 40 在同后端四任务联合训练里也测出了 SADL 的收益，只是表 19 与 7 月原表条件不同，按 7 月原配方只加 SADL 究竟多挣几分，公开仓库至今缺同条件对照。"
+  },
+  {
+   "type": "paragraph",
+   "content": "看 OpenReview 审稿往来，更能明白 SADL 解决的工程痛点。"
+  },
+  {
+   "type": "paragraph",
+   "content": "常规防坍塌方法只盯着模型最后一层输出做检查，可中间层的数值归一化像一道滤镜，哪怕前面编码器已经快把白墙和带门的墙认成一个样，最后一层看着依然健康。"
+  },
+  {
+   "type": "paragraph",
+   "content": "SADL 把这道约束直接加到了上游编码器。审稿人让他们多试几档超参：调到最好时几家都能上 96%，<strong>一旦调砸，对比方法里最差的一家跌到 25.6%，SADL 最差仍守在 94.4%。</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "作者自己在答辩里把定位压得很低：SADL 冲不破最高分，<strong>省下来的是调参和翻车的成本</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "外部复现也印证了这一点。有开发者把 SADL 插进做表格数据的 T-JEPA，训练坍塌直接归零、绝大多数测试涨分；前面那位做 VLA 的开发者在小样本配置下重训，开着 SADL 过七成多，关掉几乎过不了，他在仓库结尾写道：「VLA 我还会继续做，孙俊涵团队解决的其中一个问题，我觉得挺有用。」"
+  },
+  {
+   "type": "h2",
+   "content": "自然背景与真机球灯<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 15 日，奥克兰大学博士包启明先帮 SADL 修了一个配置 bug，随后把 TwoRoom 的纯白背景换成了 CIFAR-10 里的自然照片。"
+  },
+  {
+   "type": "paragraph",
+   "content": "每段训练录像固定配一张自然照片，拿没见过的照片来考，加了 SADL 能过 293/300；<strong>只把目标图背后那张照片换掉，房间、圆盘和任务全不变，成绩骤降到 100/300。</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "拆开特征方差一看，超过 97% 的变化都来自背景照片本身；减去每张背景的平均特征后，虽仍能读出圆盘位置，但在下游控制里单换目标背景就足以把模型带偏。"
+  },
+  {
+   "type": "paragraph",
+   "content": "改成训练时每帧换图，加上 SADL 才扛住这道题，300 局过了 280 局，不加只过 103 局。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-14.png",
+   "caption": "图源：包启明实验记录，本文统计​"
+  },
+  {
+   "type": "paragraph",
+   "content": "能挡住表征退化成常数，不代表模型留下的就一定是决策真正需要的信息。"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 17 日，华东师大计算数学博士、PearsEVO 创始人 Tianhao Chen 独作挂出数学反例论文，专节构造反例点名 SADL。"
+  },
+  {
+   "type": "paragraph",
+   "content": "他设计了一个极小的理想世界：画面里只有两个独立变化的属性，一个是与任务无关、却稍微容易预测的背景 A，另一个是做任务必须看清的关键信息 B。"
+  },
+  {
+   "type": "paragraph",
+   "content": "在定理 10 点名分析的 SADL 标量设定里，防坍塌罚项虽然挡住了表征变常数，编码器和投影层也保持活跃，可每个全局最优解依然只追着背景 A 跑，把真正用于决策的 B 丢得干干净净。"
+  },
+  {
+   "type": "paragraph",
+   "content": "走出纯仿真环境，真机测试也拿出了另一组实数。"
+  },
+  {
+   "type": "paragraph",
+   "content": "早在 12 月 14 日，章国锋署名的 InSpatio R2S2R 真机报告便已发布，其模型规模与常规抓放成绩同网传微信中的描述相近。尽管尚无法确认是否为同一批实验，报告里的分组数据足够具体：纯仿真训练的 1,800 万参数版 INTACT 在 22 件熟悉商品、共 88 次常规光照测试里拿到 71/88，刚过八成。"
+  },
+  {
+   "type": "paragraph",
+   "content": "<strong>在另设的 44 次旋转彩色球灯测试里，半数场次关掉室内照明，成功率掉到 19/44</strong>；换上 20 件陌生物品，它拿到 20/40。"
+  },
+  {
+   "type": "paragraph",
+   "content": "作为对照，在同一批 4,400 条纯仿真示范上，带着大规模预训练底子微调的具身大模型 π₀.₅ 三项分别拿到 81/88、39/44 和 32/40，而 1,800 万参数的 INTACT 是从头训练的。"
+  },
+  {
+   "type": "paragraph",
+   "content": "同一张表里，编程 Agent Qwen4-Max 写出的读深度图 Python 脚本三项拿到 72/88、26/44 和 21/40，熟悉与陌生物品各以一局之差小胜 INTACT，炫彩灯光下优势更明显。"
+  },
+  {
+   "type": "paragraph",
+   "content": "它上机时不调用大模型，但开发阶段允许工程师看着真机试跑反复校准仿真器里的夹爪开合与下垂误差，另外两条路线则是纯仿真训练后直接上真机。"
+  },
+  {
+   "type": "paragraph",
+   "content": "翻看仓库 <code>task_cfg.py</code>，12 月 4 日起指令已全改成统一的「抓起物体，放入收纳筐」，这版真机部署没做听口令按品名选物。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-15.png",
+   "caption": "图源：InSpatio-R2S2R​"
+  },
+  {
+   "type": "paragraph",
+   "content": "小红书上一条高赞评论写着：「当初 DeepSeek 出来就应该宣传实现 AGI，然后发现 AGI 没实现，但是东西还是不错的。」"
+  },
+  {
+   "type": "h1",
+   "content": "三、没有原作的「复现」潮<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "孙俊涵 13 日预告的新作论文与代码都尚未公开，GitHub 上这几天却冒出几十个相关仓库。真写代码跑实验的第三方复现有好几拨，手里能对照的只有几张群聊截图和他的旧论文。"
+  },
+  {
+   "type": "paragraph",
+   "content": "14 日晚最先引起关注的叫 open_solved_jepa，开发者 Evan 照着群聊截图里的只言片语，靠 AI 辅助编程做了一晚「vibe research」，拼出一版代码。"
+  },
+  {
+   "type": "paragraph",
+   "content": "当晚十点多连论文都有了：小红书有博主把网传资料喂给写论文 Agent，<strong>花 30 美元 API 费一小时生成一篇十页 ICML 模板论文 TangentJEPA</strong>，第六页机械臂两次搬碗的 95 步和 84 步跟 Evan 当晚的运行记录一模一样。"
+  },
+  {
+   "type": "paragraph",
+   "content": "16 日下午，评论区有人追问「民间 15M 都这样，完整版得多猛？」，Evan 专门到评论区澄清：「我开源出来锤他的怎么被炒成捧他了…… 就是个小规模下的玩具」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "Evan 仓库里传得最广的演示叫方向测验：听指令「拿起红块」就抬手，「放下红块」就下压。"
+  },
+  {
+   "type": "paragraph",
+   "content": "翻开计分代码，<strong>程序判分只看夹爪上下移动的方向，不管红块有没有被抓起来</strong>；画面里跟着动的红块，是脚本按夹爪位移乘以 0.85 硬拖着走的，根本没发生物理接触。"
+  },
+  {
+   "type": "paragraph",
+   "content": "我们在模拟器里把红块死死钉在桌上，夹爪移动方向和最终得分分毫不差，<strong>红块实际位移 0.0 厘米</strong>。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-16.png",
+   "caption": "图源：Evan 仓库，本文实测​"
+  },
+  {
+   "type": "paragraph",
+   "content": "另一组对照拿冻结文本向量做了一层三千参数的极简线性层，不给图像也不用 JEPA，按原脚本判分在前四对正反指令里同样拿到 64/64 满分，只是换个近义词便立刻失灵；而把 Evan 完整流程里的预测未来损失清零，两边总分几乎打平。"
+  },
+  {
+   "type": "paragraph",
+   "content": "在厨房仿真环境 LIBERO 里，开源开发者 leehomyc 对这套复现的审计给出了相似结果：40 项任务共 120 局，<strong>把预测未来损失撤掉重训，总分依然是 66 局对 66 局</strong>，一分未差。"
+  },
+  {
+   "type": "paragraph",
+   "content": "知乎上常拿机械臂敲木鱼「修赛博功德」的答主把它搬上真机，木槌往左偏了一截，夹爪照旧在老位置合拢，抓了个空。"
+  },
+  {
+   "type": "paragraph",
+   "content": "与上面这些凭截图赶写的复现不同，学术界同期已有独立公开的小参数世界模型具身论文可作参照。"
+  },
+  {
+   "type": "paragraph",
+   "content": "天津大学团队开源的 2,300 万参数模型 Roll-JEPA 在标准 LIBERO 跑出 96.7%，消融表里砍掉预测未来损失，单靠行为克隆也有 95.4%。"
+  },
+  {
+   "type": "paragraph",
+   "content": "作者公开的毫米级插头真机视频里，两轮测试之间能看到有人伸手手动调整底座朝向，被评论区追问是否每次都要对齐角度时，作者直接回：「太歪的不行，没采集这种数据。」"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-17.png",
+   "caption": "图源：Roll-JEPA 演示视频​"
+  },
+  {
+   "type": "paragraph",
+   "content": "17 日晚，做强化学习的研究员白辰甲在小红书报喜，团队的 V-JEPA Policy 获 ICLR 录用。"
+  },
+  {
+   "type": "paragraph",
+   "content": "他举了个直观的例子：一颗球从桌子中间经过，往左滚和往右滚，在某个瞬间可以拍到一模一样的画面，借此发问：「一个好的视觉表征，真的是一个好的状态表征吗？」"
+  },
+  {
+   "type": "paragraph",
+   "content": "在干净的标准 LIBERO 上，开不开预测未来损失几乎没有差别；切到换机位、换光照、动布局的分布外测试集 LIBERO-Plus，<strong>用预训练起点相差 3.28 个百分点，随机初始化更是拉开 10.44 个百分点</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "跨两组对照，<strong>用 DROID 机器人录像做过无动作标签预训练的起点，哪怕下游关掉预测损失，也比随机初始化高出 20.13 个百分点</strong>。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-18.png",
+   "caption": "图源：V-JEPA Policy 表 9 随机行、OpenReview 答辩补充实验 DROID 行​"
+  },
+  {
+   "type": "paragraph",
+   "content": "在干净桌面和固定场景里，最简单的行为克隆能拿到 95% 以上，极简线性层能在方向小测拿满分，Python 脚本在熟悉商品上也不落下风；一到换机位、换光照、换布局的分布外考场，分数才开始拉开差距。"
+  },
+  {
+   "type": "h1",
+   "content": "四、「1% 算力」与概念股涨停<br>"
+  },
+  {
+   "type": "h2",
+   "content": "「1% 算力」与真实账本<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "2026 年底，市场对算力账单的神经原本就绷得很紧。"
+  },
+  {
+   "type": "paragraph",
+   "content": "广为流传的「只用 1% 算力就能替代 GPT 和 Claude」，<strong>孙俊涵 13 日的原帖和回复里从未提过任何算力比例</strong>，也没提 GPT 或 Claude。"
+  },
+  {
+   "type": "paragraph",
+   "content": "不过 14 日下午五点多，一张网传群聊截图已先将话题引向资本市场，其中写着<strong>「做空英伟达，买宇树，买机器人股票」</strong>，很快被英文财经账号译作「Short NVIDIA. Buy Unitree.」转发。"
+  },
+  {
+   "type": "paragraph",
+   "content": "至于更具体的「1% 算力」，则出自当晚九点多一位做零售数字化的产品经理在 X 上写的 13 条推演清单：他引用孙俊涵的原帖，自己添上了「百分之一算力」的假设。"
+  },
+  {
+   "type": "paragraph",
+   "content": "评论区立刻有人用杰文斯悖论反驳，把第 1 条的英伟达崩盘和第 13 条的具身机器人大爆发放到一起算了笔账。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-19.png",
+   "caption": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "次日上午，数字脱离最初那条畅想帖四处流传，评论区随之引用 Anthropic 招股书：「算力用不用，钱都得付。」"
+  },
+  {
+   "type": "paragraph",
+   "content": "翻开 SEC 存档的 Anthropic 最终招股书第 180 页，与亚马逊签的十年长约确有<strong>至少 1,100 亿美元刚性承诺</strong>，写着 regardless of actual usage。"
+  },
+  {
+   "type": "paragraph",
+   "content": "但紧挨着的下一段，向 SpaceXAI 租用英伟达 GPU 至 2029 年的协议写的是「至多 1,205 亿美元」，初始不可取消期明年 1 月和 3 月届满后，<strong>提前 90 天书面通知即可解约</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "英伟达自己也没把筹码全押在一条路上：今年 3 月，LeCun 创立的 AMI 融资 10.3 亿美元，<strong>种子轮投资方名单里就有英伟达</strong>；次日英伟达向算力云 Nebius 投资 20 亿美元，7 月 LeCun 受访谈完 LeWorldModel，顺口说出 Nebius 正是他们主要的 GPU 算力供应商之一。"
+  },
+  {
+   "type": "paragraph",
+   "content": "大模型和世界模型两边，英伟达同时在下注；Meta 的 V-JEPA 2 预训练，自己也看了逾百万小时网络视频。"
+  },
+  {
+   "type": "h2",
+   "content": "涨停的 A 股概念股<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "16 日上午，A 股的千里科技与思特奇双双涨停。"
+  },
+  {
+   "type": "paragraph",
+   "content": "小红书上很快流传出一份把网传章国锋聊天记录顶在最前的「JEPA 概念股」清单，两家公司排在第一和第五；有股民在讨论帖下直接发问「看不懂，利好哪个股票？」，另一位股票博主 17 日收盘后写下复盘：<strong>「明天 JEPA 要强上强，打出气质，打出高度，打出一致性……喝杯咖啡等接娃」</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "千里科技旗下的千里智驾 8 月发过自动驾驶论文 WA-JEPA，比孙俊涵发推早了快四个月。"
+  },
+  {
+   "type": "paragraph",
+   "content": "连拉涨停后，公司 17 日晚公告澄清尚处初步探索阶段、未落地车型；论文共同作者在小红书发帖称 WA-JEPA「火到了投资圈」，正文里感叹：「做科研的时候想过论文会被同行讨论，倒是没想过会被股民研究。」"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-20.png",
+   "caption": "图源：小红书 · yuheng​"
+  },
+  {
+   "type": "paragraph",
+   "content": "思特奇被贴上概念股标签的经过更为曲折。公司异动公告里一字未提 JEPA，17 日连续涨停时，同花顺的涨停分析除了算力调度，还给它挂上了这条由头：它参股的企业考拉悠然在视频生成榜单 WorldArena 2.0 拿了「JEPA Similarity」单项第一。"
+  },
+  {
+   "type": "paragraph",
+   "content": "我们核查了 Hugging Face 上的 81 份原始评分记录与考拉悠然公开推理包：这项比赛考的是视频生成，去掉该项后前三名次序没变，模型内部跑的是 DiT、动作编码器和 Wan2.2 的组件，跟 JEPA 路线毫无关系。"
+  },
+  {
+   "type": "paragraph",
+   "content": "<strong>所谓 JEPA 指标，是裁判脚本调用 V-JEPA 评估生成视频和参考视频有多像，用上 JEPA 的是裁判。</strong>照这个逻辑，大约相当于高考英语考第一就成了外研社概念股。"
+  },
+  {
+   "type": "paragraph",
+   "content": "同花顺那条分析末尾留着一行小字：「本内容由AI技术搜集公开信息总结生成。」"
+  },
+  {
+   "type": "h1",
+   "content": "五、狂欢之外的同行<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "英伟达研究员 Anka He Chen 12 月 6 日也发推称「Simulation is solved.」宣传物理仿真方法 NeDO，主帖同时附上了论文、代码和网页交互演示，并解释这是个双关，因为他们真做了个神经网络求解器 solver。"
+  },
+  {
+   "type": "paragraph",
+   "content": "15 日她单发一条「三步让几百万人看你研究」的指南：先做出硬核方法，再公开论文、代码和证据，最后发帖宣布「X is solved」，<strong>教训是「别先做第三步」</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "在截图折叠的同帖后半段，她又补了句「其实我支持你」，说有些事得先信它有戏才会动手。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-21.png",
+   "caption": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "LeCun 在原帖下留下的那双 👀 表情，在中文圈里被解读成站台或反讽。14 日有人在评论区骂孙俊涵毁了他的心血，他回了一句「他也在出力，我们看结果」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "15 日晚面对高喊「全世界屏住呼吸」的法国网友，他立刻用法语提醒：必须看实打实的结果，论文里的新点子离技术革命往往隔着许多年，<strong>就算兑现也只是漫长楼梯上的一级台阶</strong>。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-22.png",
+   "caption": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "17 日下午，一家做机器人 JEPA、闭门开发了两年的创业公司 Primate Intelligence 趁热度发预告，LeCun 照样回了一模一样的 👀。"
+  },
+  {
+   "type": "paragraph",
+   "content": "中文区常说「海外一片鼓励，中文圈全是戾气」，把原帖下三百条直接回复逐条翻完，两边的调侃其实相近。"
+  },
+  {
+   "type": "paragraph",
+   "content": "发推前三天，孙俊涵凌晨在小红书发过一张配图文字：<strong>「我爱你，Neon，Neon 是在飞驰，在起舞，在那终点线前熠熠生辉」</strong>；14 日被翻出后，中英文区都不约而同拿「被大模型哄出幻觉」调侃起来。"
+  },
+  {
+   "type": "paragraph",
+   "content": "只是两边高赞留言的焦点略有不同：英文区冒出过几条提醒「保护好自己」、让雇保镖的玩笑，中文区则有人担心个人翻车连累国内同行「丢脸」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "当一条中文评论这么说后，一位海外网友追问为什么一个人的失败会让同事和邻居丢人；有人替他解释这是中国特有的集体主义文化，对方三分钟后回了一句：<strong>「保加利亚在某种程度上也差不多，希望以后会变好吧。」</strong>"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-23.png",
+   "caption": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "对海外推介 JEPA 项目的同行来说，这场风波带来的尴尬更为具体。开源开发者 Marc J. Schmidt 在 12 月 15 日发推说，如今自己向外介绍把 JEPA 做通了，对方脱口便问：<strong>「so like this asian guy?」</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "知乎一条百余赞的评论问道：「对他宽容的话，谁来对老老实实做 benchmark 的人宽容？谁来对其他顶着毕业压力老老实实做学术的人宽容？」"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 17 日，业内还冒出一个名为<strong>「Robo巴图鲁」</strong>的网站，仿照学术榜单把具身圈真人当成「碳基小模型」打分：孙俊涵以「表征王」居首，赵昊以「17 岁男大」排第二，评分标准写着「规划 10%：『我会开源』有目标，缺发布日期」「幻觉 8%：把『👀』解码成『已获背书』，记一次幻觉」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "戏谑之外，小红书深楼里真正切身相关的，是正在做 JEPA 的普通同行。"
+  },
+  {
+   "type": "paragraph",
+   "content": "17 日晚 Tianhao Chen 把那篇数学反例论文发上小红书后，最高赞回复来自账号「悟Null」，留言希望对方缓一缓，「先等我们这些人安全撤退了你和小孙再交战可以吗」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "楼里有人感慨很少见学术讨论下投降的人比分析问题的人还多，「悟Null」认真解释：<strong>「做学术发论文可能对于别人来说是阳春白雪，对我来说就是柴米油盐」</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "万一有不懂行的审稿人刷到帖子把所有 JEPA 文章都打低分，「这种水平的审稿人你跟他 rebuttal 也 re 不明白呀」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "另一位同在楼里的 JEPA 方向同行附和说，自己课题组修补了十五轮毫无提升，担心「我们组的 ICML 要完蛋了」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "「悟Null」随后无奈补了一句，原本还打算把当前这篇做完再接一篇做个系列，「现在看来也做不下去了，这舆论环境怎么做啊」。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-24.png",
+   "caption": "图源：小红书 · 悟Null​"
+  },
+  {
+   "type": "paragraph",
+   "content": "论文作者自己也在另一条楼里界定了范围，提醒大家看清标题里的词：「Can Fail at Every Global Optimum，这个 Can 我可是特意写上去的哈哈。」"
+  },
+  {
+   "type": "paragraph",
+   "content": "12 月 19 日凌晨三点前后，LeJEPA 第一作者 Randall Balestriero 也在 X 上发长文回应，并分别在中英文热帖评论区附上链接：他承认反例的数学推导成立，但批评网传解读把一个刻意构造的单项任务夸大成了对通用表征的否定。"
+  },
+  {
+   "type": "paragraph",
+   "content": "关于「表征到底该留什么信息」，早在今年 10 月孙俊涵自己就在 X 上设过一道红绿灯思想实验：红灯按左键、绿灯按右键，只预测按钮往下凹可以忘掉灯色，但轮到自己做决定就必须记住。"
+  },
+  {
+   "type": "paragraph",
+   "content": "顺着这个例子，他当时就追问同行：「为了做决定，表征里到底该留住哪些信息？」"
+  },
+  {
+   "type": "h1",
+   "content": "六、真机落地的现实门槛<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "这场风波里吵得最凶的一句判断是「LLM 走错了路」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "11 月 23 日，Yann LeCun 自己在 X 上回过类似问题，他划给 JEPA 的范围比网上争论宽得多：<strong>即使把编码器看作不做压缩的原样输入，GPT 架构在宽口径下也只是 JEPA 的一种特例。</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "单盯底层高频反射，让动辄几十亿参数的语言大模型直接管每一帧动作输出确实太重；可一旦走出单一动作、进入开放场景跨任务执行，谁来给底层指路立刻成了硬问题。"
+  },
+  {
+   "type": "paragraph",
+   "content": "前面 TwoRoom 里那只圆盘遇到门洞平移，想在紧凑步数里稳稳绕过去，靠的是人在门后画一张临时目标图。换到真实机械臂跟前，路标从哪来更躲不开。"
+  },
+  {
+   "type": "paragraph",
+   "content": "今年 10 月发表的论文 PILOT 测过这件事：让机械臂完成把杯子放进碗里等四项任务，只拿完工照让 JEPA 世界模型做短程规划，<strong>80 次测试无一成功</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "作者引入阿里的视频生成模型 Wan2.1 沿途生成中间画面当路标，成了 44 次；再叠上 VLA 模型 π₀ 出初版动作，成功率升到 <strong>55/80</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "视频生成、具身大模型与 JEPA 眼下更多是组合进同一套系统里。"
+  },
+  {
+   "type": "paragraph",
+   "content": "就在 12 月 19 日凌晨一点多，英伟达人形机器人项目 SuperSONIC 负责人罗正宜在 X 发长串公布新进展，末尾自问自答：「那我们解决人形机器人了吗？当然没有。」"
+  },
+  {
+   "type": "paragraph",
+   "content": "翻开同日发布的 123 页技术报告第 44 页，一个分层协作的实景刚好摆在眼前：客厅里沙发挡路，宇树 G1 机器人要把遥控器送到茶几，上层由 GPT-6 Astra 看着预先扫好的房间地图，先在沙发旁挑一个中途点，绕过沙发看见茶几后再切目标。"
+  },
+  {
+   "type": "paragraph",
+   "content": "七分半的取送演示里，上层一共发起 46 次查询，单次推理耗时中位数 1.9 秒；底下负责平衡的全身控制器则以每秒 50 次的频率更新 29 个身体关节。"
+  },
+  {
+   "type": "paragraph",
+   "content": "这套系统没用 JEPA，却清晰呈现了上层规划与高频底层协作的工程样貌。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-25.png",
+   "caption": "图源：NVIDIA SuperSONIC 技术报告，第 44 页​"
+  },
+  {
+   "type": "paragraph",
+   "content": "就算上层指路、底层跑快，进了真实商业门店，还有产线验收与硬件磨损。机器人公司 Dyna 的第一代机器曾在实验室连续叠 24 小时餐巾，成功率 99.4%。"
+  },
+  {
+   "type": "paragraph",
+   "content": "一进客户鼎泰丰，每台每天要叠出 1,500 块达标餐巾，<strong>初代开工 18 小时合格的还不到 500 块；直到第二代机型提速、把日均合格产量拉到近 1,600 块，才算跨过门店门槛</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "不同分店餐巾箱大小不一，有的码五摞、有的码十摞。"
+  },
+  {
+   "type": "paragraph",
+   "content": "工程师折腾许久后表态「给每种箱子单独训个模型，这生意不想做」，最终把方向压回了同一个模型配语言指令，让指令直接告诉机器餐巾该往哪儿放。"
+  },
+  {
+   "type": "paragraph",
+   "content": "今年 8 月，Dyna 在同一份门店部署报告里记录了另一家分店的故障：叠餐巾的速度悄悄慢了下来，机器没报错、店员没投诉、日志干干净净。"
+  },
+  {
+   "type": "paragraph",
+   "content": "工程师逐帧拆解录像，发现毛病出在第一步揭起最上面那张餐巾，<strong>原因很朴素，夹爪磨损了</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "短短几周，机械手每周夹空从 <strong>108 次涨到 210 次，再到 380 次</strong>，光第一步耗时就从 6.4 秒拖到 10.8 秒。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-26.png",
+   "caption": "图源：Dyna Robotics​"
+  },
+  {
+   "type": "paragraph",
+   "content": "Dyna 在报告里记下了一句观察：<strong>单看一次抓取画面，夹爪物理磨损和策略模型退步长得一模一样。</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "工程师得查电机电流、比对关节转角与指令偏差，再查毛病是跟着单台机器走还是跟着软件版本走。"
+  },
+  {
+   "type": "paragraph",
+   "content": "这也让在线持续学习的账变得难算：假设一台小模型在餐厅里边干活边更新权重，夹空几回后自己摸索出一套迁就旧夹爪的手法、照样叠够 1,500 块餐巾，原本该叫维修工换胶皮的那几天，训练集里反而会多出一批「成功录像」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "要是这些录像未经筛选就被拿去更新全车队共用的模型，等于教别家分店的机器人去迁就一只从没装在自己身上的旧夹爪。"
+  },
+  {
+   "type": "h1",
+   "content": "七、加速时代的年轻研究员<br>"
+  },
+  {
+   "type": "paragraph",
+   "content": "18 日凌晨，小红书上一位做具身的研究员发了篇深夜随笔：短短半年，写代码和不少推理难题接连被大模型与编程 Agent 改写，高校实验室很难给出答案，「大家都担心」自己埋头啃的方向，<strong>会不会在一夜之间「沦为某个 frontier lab 的小版本更新」</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "这种时间被骤然压缩的紧绷感并不只属于中文 AI 圈。12 月 18 日，投资人 Elad Gil 发表长文，判断 AI 研发将在 2027 年迎来十倍加速，称「如今的每一年都像正常周期里的两三年」，马斯克随后回复「Sounds about right」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "更早些时候，前 OpenAI Superalignment 团队研究员、如今执掌对冲基金的 Leopold Aschenbrenner 也在 11 月底的致投资人信里记下旧金山同行的普遍焦虑——「觉得离模型接管自己的工作只剩一年」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "这种紧绷感就藏在孙俊涵自己的评论区里。11 月 21 日晚，有位读者在他的 SADL 帖子底下请教能不能拿掉投影层的 BatchNorm，两人来回讨论调参。"
+  },
+  {
+   "type": "paragraph",
+   "content": "不到一个月后，这位读者跑去另一条聊「把 paper 当期货，想在 AGI 吃大锅饭前上车变现」的笔记下留言：「基模公司太难进了吧，要是能进基模的话还有什么可担心的呢。」"
+  },
+  {
+   "type": "paragraph",
+   "content": "把时间拨回发推前几个月，孙俊涵在公开场合的语气却冷静得多。"
+  },
+  {
+   "type": "paragraph",
+   "content": "8 月中旬，他还在小红书感叹「最近感觉国内 WM 领域有点癫狂了……我觉得我们应该静下心来，不是做个 frozen 下游就讲故事」；10 月底又在 X 上劝同行，当命名变成博眼球的词汇游戏，领域就会跑偏，「JEPA 圈该慢下来，回到基本面」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "11 月 19 日早上，同行在 X 上跟他聊起分布外实验，他先追问细节，最后补了一句「还是等实验做完，让实验说话吧」。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-27.png",
+   "caption": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "可就在同一天晚上，回复前来道贺的合作者时，他写下了另一番话：「a truly era-defining moment is coming!🥰」"
+  },
+  {
+   "type": "paragraph",
+   "content": "次日，11 月 20 日，前面提到的 Marc J. Schmidt 比孙俊涵早三周发推称「I think I've solved JEPA」，当天下午在评论区提出质疑的正是孙俊涵本人——他指出对方逐帧重规划的对比并不公平，直言<strong>「The benchmark is toy」</strong>，建议多测新任务，不要停留在四道小测试上。"
+  },
+  {
+   "type": "paragraph",
+   "content": "两周后的 12 月 3 日，看到同行做出更难的 Push-T Pro，他又主动邀对方提 PR，次日便合进了自己的仓库。"
+  },
+  {
+   "type": "paragraph",
+   "content": "那段日子里，这种克制与狂热在他身上反复交替。11 月 20 日晚，小红书的 SADL 帖子底下，有位具身方向的读者喊他「表征王」，留言想看 JEPA 跑进更复杂的长程任务，孙俊涵笑称对方套出了自己的下篇工作，回了一句「哈哈一个月以内好吗」。"
+  },
+  {
+   "type": "paragraph",
+   "content": "11 月 21 日零点刚过，他又补了一句：<strong>「相信我 好东西要来了」</strong>。一刻钟后，那位读者回了四个字：<strong>「可以，等你」</strong>。"
+  },
+  {
+   "type": "paragraph",
+   "content": "很快便到了 12 月 13 日晚，那条三行短推发了出去。"
+  },
+  {
+   "type": "paragraph",
+   "content": "不到一周，孙俊涵在 GitHub 上的两个旧仓库涌进 270 多个新 fork，有人已经改写代码试着适配集装箱叉车；16 日凌晨三点半，他合入两条社区帮 SADL 修 bug 的代码提交，同时关掉了标题只有一个「豪」字的调侃帖。"
+  },
+  {
+   "type": "paragraph",
+   "content": "回到今天凌晨的 GitHub。四点五十八分，孙俊涵先关闭了 3 月 17 日那条挂了九个月、零回复的 grad_norm 提问，没有留言。"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/feishu-real/img-28.png",
+   "caption": "图源：GitHub · RoboTwin #285​"
+  },
+  {
+   "type": "paragraph",
+   "content": "紧接着的半小时里，他在两座旧仓库里接连合入七个社区补丁；我们拉下最新代码重跑了前文的换目标与挪门实验，每局胜负照旧。一小时后，清早连提九个问题的开发者回到讨论区留言：<strong>「哥们回 issues 的速度也只能说是 Chinese Speed 了。」</strong>"
+  },
+  {
+   "type": "paragraph",
+   "content": "SADL 仓库里唯独留着一条没关：外面那位把 SADL 插进表格模型跑出涨分的开发者留下的测试笔记。孙俊涵在底下专门说明，留着这条，方便后来的人找到这份基准记录。"
+  },
+  {
+   "type": "paragraph",
+   "content": "截至 12 月 19 日清晨，清华合作导师赵昊的主页已将 SADL 列入 ICLR 2027 录用名单，下午他还将亮相世界模型论坛，官方议程里没有新作预告。"
+  },
+  {
+   "type": "paragraph",
+   "content": "凌晨五点多，旧仓库的灯亮过一轮，那份从 11 月说到 12 月的新论文和新代码，在 GitHub 和 arXiv 上仍未上架。"
+  },
+  {
+   "type": "paragraph",
+   "content": ""
+  }
+ ],
+ "links": []
+}
