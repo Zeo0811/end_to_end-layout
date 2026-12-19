@@ -20,14 +20,38 @@ test('序号：十、二十、九十九', () => {
   assert.deepStrictEqual(Z.splitNumeral('九十九、尾'), { num: '99', title: '尾' });
   assert.deepStrictEqual(Z.splitNumeral('10、结尾章节'), { num: '10', title: '结尾章节' });
 });
-test('H1 带序号：表格编号行 + 标题行', () => {
+test('H1 带序号：编号和余宽细线同排，标题另起一行', () => {
   const h = one({ type: 'h1', content: '一、背景' });
-  assert.ok(h.includes('font-size:30px') && h.includes('font-weight:300') && h.includes('>01</td>'));
-  assert.ok(h.includes('border-top:1px solid #D7E0EB'));
+  assert.ok(h.includes('font-size:30px') && h.includes('font-weight:300') && h.includes('>01</section>'));
   assert.ok(h.includes('font-size:21px') && h.includes('color:#122C47') && h.includes('>背景</section>'));
   assert.ok(h.includes('margin:64px 0 30px'));
 });
-test('H1 无序号：没有表格', () => assert.ok(!one({ type: 'h1', content: '前言' }).includes('<table')));
+test('H1 整篇和分段复制都不依赖表格列宽，横线填满编号右侧', () => {
+  const doc = { blocks: ['一、背景', '12. 这是需要在窄屏上换行的长标题'].map(content => ({ type: 'h1', content })) };
+  const [first, last] = Z.splitFormatToWechat(doc, 2);
+  for (const [html, nums] of [[Z.formatToWechat(doc), ['01', '12']], [first, ['01']], [last, ['12']]]) {
+    assert.doesNotMatch(html, /<table\b/);
+    for (const num of nums) {
+      const row = html.match(new RegExp('<section style="([^"]+)"><section style="([^"]+)">' + num + '</section><section style="([^"]+)">&nbsp;</section></section>'));
+      assert.ok(row, '编号与非空细线必须在同一个容器内');
+      const [, container, label, line] = row;
+      assert.match(container, /box-sizing:border-box;/);
+      const inset = container.match(/padding-left:(\d+px);/)[1];
+      assert.ok(label.includes('width:' + inset + ';') && label.includes('margin-left:-' + inset + ';'));
+      for (const part of [label, line]) {
+        assert.match(part, /display:inline-block;/);
+        assert.match(part, /vertical-align:middle;/);
+      }
+      assert.match(line, /(?:^|;)width:100%;/);
+      assert.match(line, /border-top:1px solid #D7E0EB;/);
+    }
+  }
+});
+test('H1 无序号：只排标题，不加编号和横线', () => {
+  const h = one({ type: 'h1', content: '前言' });
+  assert.match(h, />前言<\/section>/);
+  assert.doesNotMatch(h, /border-top:|font-size:30px/);
+});
 test('H2 下划线 + 48px 短粗条', () => {
   const h = one({ type: 'h2', content: '小节' });
   assert.ok(h.includes('border-bottom:1px solid #7399C6') && h.includes('color:#4A6F9E') && h.includes('width:48px;border-top:3px solid #7399C6'));

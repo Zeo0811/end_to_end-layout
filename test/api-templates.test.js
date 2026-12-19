@@ -112,7 +112,7 @@ test('预览卡片由真排版器生成', async () => {
     assert.strictEqual(c.label, PREVIEW_SECTIONS[i].label);
     assert.strictEqual(c.html, Z.formatToWechat(PREVIEW_SECTIONS[i].doc));
   });
-  assert.ok(body.cards[0].html.includes('>01</td>'));
+  assert.ok(body.cards[0].html.includes('>01</section>'));
   assert.strictEqual((await get('/api/template-preview?template=nope')).status, 400);
 });
 
