@@ -418,6 +418,35 @@ function getSyncMeta(accountName) {
   return row ? row.last_synced_at : null;
 }
 
+// 两个同步时间取较晚的；有一个为空就取另一个
+function laterSyncTime(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  const ta = Date.parse(a), tb = Date.parse(b);
+  if (Number.isNaN(ta) || Number.isNaN(tb)) return a > b ? a : b;
+  return ta >= tb ? a : b;
+}
+
+// 账号改名。发布记录、文章库、同步时间跟着走。
+// 目标名已存在时合并：记录全部归到目标名下，同步时间取较晚的，保留目标的 AppID/Secret，删掉源账号行。
+const renameAccount = db.transaction((from, to) => {
+  const unchanged = { changed: false, merged: false, moved: { logs: 0, articles: 0 } };
+  if (!from || !to || from === to || !getAccountByName(from)) return unchanged;
+
+  const merged = !!getAccountByName(to);
+  const logs     = db.prepare('UPDATE logs SET account_name = ? WHERE account_name = ?').run(to, from).changes;
+  const articles = db.prepare('UPDATE articles SET account_name = ? WHERE account_name = ?').run(to, from).changes;
+
+  const syncTime = laterSyncTime(getSyncMeta(from), getSyncMeta(to));
+  db.prepare('DELETE FROM sync_meta WHERE account_name IN (?, ?)').run(from, to);
+  if (syncTime) db.prepare('INSERT INTO sync_meta (account_name, last_synced_at) VALUES (?, ?)').run(to, syncTime);
+
+  if (merged) db.prepare('DELETE FROM accounts WHERE name = ?').run(from);
+  else        db.prepare('UPDATE accounts SET name = ? WHERE name = ?').run(to, from);
+
+  return { changed: true, merged, moved: { logs, articles } };
+});
+
 module.exports = {
   ensureAdmin,
   seedAccountsFromEnv,
@@ -447,4 +476,5 @@ module.exports = {
   dropUrlsMissingChksm,
   setSyncMeta,
   getSyncMeta,
+  renameAccount,
 };

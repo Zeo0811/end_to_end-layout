@@ -10,6 +10,8 @@ const { recommend, extractEntities } = require('./recommender');
 const articleIndex = require('./article-index');
 const mpArticle    = require('./mp-article');
 const { renderCards, renderPrizeCard } = require('./card-renderer');
+const templates = require('./templates');
+const { PREVIEW_SECTIONS } = require('./templates/preview-sample');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -185,7 +187,8 @@ function auth(req, res, next) {
 }
 
 // 插件专用只读凭证。给 Chrome 插件用，避免把账号密码存进 chrome.storage。
-// 只对推荐相关的两个只读路由生效，拿不到发布、删草稿、账号管理。
+// 只对这几条只读路由生效：推荐（/api/recommend、/api/recommend-html）、文末板块（/api/tail-block）、
+// 账号列表（/api/accounts）、模板列表（/api/templates）、排版（/api/format）。拿不到发布、删草稿、账号管理。
 // 未配置 EXTENSION_API_KEY 时这条通道整个关闭，只能走正常登录。
 const EXTENSION_API_KEY = (process.env.EXTENSION_API_KEY || '').trim();
 
@@ -268,6 +271,20 @@ app.post('/api/accounts', auth, adminOnly, (req, res) => {
   }
 });
 
+// 改名只动系统里的显示名，公众号本身不变。关联的发布记录、文章库跟着走；目标名已存在就合并。
+app.post('/api/accounts/rename', auth, adminOnly, (req, res) => {
+  try {
+    const { from, to } = req.body || {};
+    if (!from || !to) return res.status(400).json({ error: '缺少原名或新名' });
+    const result = db.renameAccount(from, to);
+    clientCache.delete(from);
+    clientCache.delete(to);
+    res.json({ ok: true, ...result });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.delete('/api/accounts/:name', auth, adminOnly, (req, res) => {
   try {
     db.removeAccount(req.params.name);
@@ -317,6 +334,9 @@ app.post('/api/prepare', auth, async (req, res) => {
   const { accountName } = req.body;
   if (!url)         return res.status(400).json({ error: '缺少链接' });
   if (!accountName) return res.status(400).json({ error: '请选择公众号' });
+  const resolved = templates.resolveTemplate(accountName, req.body.template);
+  if (resolved.error) return res.status(400).json({ error: resolved.error });
+  const { template } = resolved;
 
   const sse = openSSE(res);
   try {
@@ -332,25 +352,30 @@ app.post('/api/prepare', auth, async (req, res) => {
     const title  = parsed.title || '未命名文章';
     sse.progress(2, 55, `已解析「${title}」${parsed.blocks?.length || 0} 个内容块`);
 
-    sse.progress(3, 75, '正在查找相关的历史文章...');
-    const bodyText = articleIndex.parsedToText(parsed);
-    const current = {
-      entities:    extractEntities(title, bodyText),
-      summaryText: articleIndex.makeSummary(title, bodyText),
-      url:         '',
-      sourceUrl:   url,
-      title,   // 重发旧文时靠标题排掉自己
-    };
-    const { docFreq, totalDocs } = db.getEntityDocFreq(accountName);
-    const candidates = recommend({
-      current,
-      candidates: db.listPublishedArticles(accountName),
-      docFreq, totalDocs, limit: 8,
-    });
+    let candidates = [];
+    if (template.tailBlocks) {
+      sse.progress(3, 75, '正在查找相关的历史文章...');
+      const bodyText = articleIndex.parsedToText(parsed);
+      const current = {
+        entities:    extractEntities(title, bodyText),
+        summaryText: articleIndex.makeSummary(title, bodyText),
+        url:         '',
+        sourceUrl:   url,
+        title,   // 重发旧文时靠标题排掉自己
+      };
+      const { docFreq, totalDocs } = db.getEntityDocFreq(accountName);
+      candidates = recommend({
+        current,
+        candidates: db.listPublishedArticles(accountName),
+        docFreq, totalDocs, limit: 8,
+      });
+    } else {
+      sse.progress(3, 75, `「${template.name}」模板不加推荐阅读`);
+    }
 
-    const prepareId = putPrepare({ parsed, title, url, accountName });
+    const prepareId = putPrepare({ parsed, title, url, accountName, templateId: template.id });
     sse.progress(4, 100, candidates.length ? `找到 ${candidates.length} 篇相关文章` : '没有找到相关文章');
-    sse.done({ ok: true, prepareId, title, candidates });
+    sse.done({ ok: true, prepareId, title, candidates, template: template.id, tailBlocks: template.tailBlocks });
   } catch (e) {
     console.error('[Prepare] 失败:', e.message);
     sse.done({ ok: false, error: translatePublishError(e.message) });
@@ -375,6 +400,12 @@ app.post('/api/publish', auth, async (req, res) => {
 
   if (!url)         return res.status(400).json({ error: '缺少链接' });
   if (!accountName) return res.status(400).json({ error: '请选择公众号' });
+  // 走过 prepare 的以 prepare 选定的模板为准，忽略这次请求里的 template
+  const resolved = cached
+    ? { template: templates.getTemplate(cached.templateId) || templates.resolveTemplate(accountName).template }
+    : templates.resolveTemplate(accountName, req.body.template);
+  if (resolved.error) return res.status(400).json({ error: resolved.error });
+  const { template } = resolved;
 
   const sse = openSSE(res);
   let title = '';
@@ -393,9 +424,9 @@ app.post('/api/publish', auth, async (req, res) => {
 
     // 推荐阅读板块。每张卡片合成一张 JPEG —— 微信会改文字链接的结构和样式，
     // 一张图配一个 <a> 是唯一稳的形态。任何一步失败都不阻断发布。
-    let appendHtml = '';
+    let recommendHtml = '';
     const ids = Array.isArray(selectedIds) ? selectedIds : [];
-    if (ids.length > 0) {
+    if (template.tailBlocks && ids.length > 0) {
       sse.progress(3, 45, `正在合成 ${ids.length} 张推荐卡片...`);
       try {
         const pool   = db.listPublishedArticles(accountName);
@@ -406,7 +437,7 @@ app.post('/api/publish', auth, async (req, res) => {
           date:  String(a.publishedAt || '').slice(0, 10).replace(/-/g, '.'),
           coverUrl: a.thumbUrl,
         })).map((x, i) => ({ ...x, url: chosen[i].url })));
-        appendHtml = buildRecommendBlock(cards);
+        recommendHtml = buildRecommendBlock(cards);
         if (cards.length < chosen.length) {
           sse.progress(3, 50, `${chosen.length - cards.length} 篇因封面取不到被跳过`);
         }
@@ -417,10 +448,11 @@ app.post('/api/publish', auth, async (req, res) => {
     }
 
     // 会员群 + 评论有奖固定加在最后。有推荐阅读时排在它下面，没有就直接接正文后面。
-    appendHtml += await getTailBlock();
+    // 不带文末板块的模板（周哈里）三块都不加。
+    const tailHtml = template.tailBlocks ? await getTailBlock() : '';
 
     sse.progress(4, 55, '正在排版格式化...');
-    const html = formatToWechat(parsed, { appendHtml });
+    const html = templates.renderForPublish(template, parsed, { recommendHtml, tailHtml });
 
     const client = getWechatClient(accountName);
     sse.progress(5, 65, '正在上传图片到微信...');
@@ -635,6 +667,35 @@ app.post('/api/fix-urls', auth, (req, res) => {
 // 只读路由，保证任何情况下都能拿到。
 app.get('/api/tail-block', authOrKey, async (req, res) => {
   res.json({ html: await getTailBlock() });
+});
+
+// ── 排版模板 ──
+
+app.get('/api/templates', authOrKey, (req, res) => {
+  res.json({ ok: true, templates: templates.listTemplates() });
+});
+
+// 服务器排版，只给有分段排版的模板（目前是周哈里）。
+// 十字路口专用一律在插件本地排版：插件和服务器两份十字路口代码本来就有细微差别，
+// 这里拒掉，免得有人把插件切到服务器版、改变线上十字路口的输出。
+app.post('/api/format', authOrKey, (req, res) => {
+  const { parsed, template: templateId, segments } = req.body || {};
+  if (!parsed || !Array.isArray(parsed.blocks)) return res.status(400).json({ error: '缺少解析结果' });
+  const template = templates.getTemplate(templateId);
+  if (!template) return res.status(400).json({ error: '未知模板：' + templateId });
+  if (!template.renderSegments) return res.status(400).json({ error: '十字路口专用在插件本地排版，不走服务器' });
+  const n = Number.isInteger(segments) && segments >= 1 && segments <= 10 ? segments : 0;
+  res.json({ ok: true, html: template.render(parsed), segments: n ? template.renderSegments(parsed, n) : [] });
+});
+
+// 样式预览页用，不要登录。只返回 id 和名字，不带 defaultForAccounts，免得公开页面暴露账号名。
+app.get('/api/template-preview', (req, res) => {
+  const id = req.query.template;
+  if (!id) return res.json({ ok: true, templates: templates.listTemplates().map(({ id, name }) => ({ id, name })) });
+  const template = templates.getTemplate(String(id));
+  if (!template) return res.status(400).json({ error: '未知模板：' + id });
+  const cards = PREVIEW_SECTIONS.map(({ label, doc }) => ({ label, html: template.render(structuredClone(doc)) }));
+  res.json({ ok: true, id: template.id, name: template.name, cards });
 });
 
 // 算推荐候选。纯计算，不碰浏览器，毫秒级。

@@ -1,0 +1,271 @@
+{
+ "type": "feishu",
+ "title": "基准测试文档 feishu⁢",
+ "links": [
+  {
+   "text": "参考来源一",
+   "url": "https://example.com/a"
+  },
+  {
+   "text": "参考来源二",
+   "url": "https://example.com/b?x=1&y=2"
+  }
+ ],
+ "blocks": [
+  {
+   "type": "paragraph",
+   "content": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "​"
+  },
+  {
+   "type": "h1",
+   "content": "​一、背景⁣"
+  },
+  {
+   "type": "paragraph",
+   "content": "第一段正文，带<strong>加粗</strong>、<em>斜体</em>、<s>删除线</s>、<code>inline()</code>，以及一个外链<sup>[1]</sup>。<br>这是软换行后的第二行。"
+  },
+  {
+   "type": "paragraph",
+   "content": ""
+  },
+  {
+   "type": "paragraph",
+   "content": "链接：<a href=\"https://example.com/raw\">原始链接</a>，公众号卡片 __WX_CARD__https%3A%2F%2Fmp.weixin.qq.com%2Fs%2FabcDEF__WX_SEP__%E4%B8%80%E7%AF%87%E6%97%A7%E6%96%87__WX_END__，空标题卡片 __WX_CARD__https%3A%2F%2Fmp.weixin.qq.com%2Fs%2Fxyz__WX_SEP____WX_END__，第二个来源<sup>[2]</sup>。"
+  },
+  {
+   "type": "h1",
+   "content": "​10、结尾章节"
+  },
+  {
+   "type": "h1",
+   "content": "1. 引言"
+  },
+  {
+   "type": "h1",
+   "content": "没有序号的一级标题"
+  },
+  {
+   "type": "h2",
+   "content": "​二级标题⁢"
+  },
+  {
+   "type": "h3",
+   "content": "三级标题"
+  },
+  {
+   "type": "h4",
+   "content": "四级标题"
+  },
+  {
+   "type": "h5",
+   "content": "五级标题"
+  },
+  {
+   "type": "h6",
+   "content": "六级标题"
+  },
+  {
+   "type": "quote",
+   "content": "<br>一段引用，<strong>重点</strong>在这里。<br>"
+  },
+  {
+   "type": "callout",
+   "icon": "💡",
+   "content": "<br>提示内容，见<a href=\"https://mp.weixin.qq.com/s/callout1\" data-wechat-callout=\"1\">这篇文章</a>。<br><br>"
+  },
+  {
+   "type": "code",
+   "language": "javascript",
+   "content": "const a = 1 < 2 && \"x\";\nconsole.log(a);"
+  },
+  {
+   "type": "code",
+   "language": "",
+   "content": "plain <text> & more"
+  },
+  {
+   "type": "divider"
+  },
+  {
+   "type": "bulleted_list",
+   "items": [
+    {
+     "content": "<br>第一项普通内容",
+     "children": []
+    },
+    {
+     "content": "<strong>整条加粗的一项</strong>",
+     "children": []
+    },
+    {
+     "content": "带子列表的一项",
+     "children": [
+      {
+       "type": "bulleted_list",
+       "items": [
+        {
+         "content": "子项 A",
+         "children": []
+        },
+        {
+         "content": "子项 B",
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "numbered_list",
+   "items": [
+    {
+     "content": "<br>第一步",
+     "children": []
+    },
+    {
+     "content": "<strong>第二步全加粗</strong>",
+     "children": []
+    },
+    {
+     "content": "第三步",
+     "children": [
+      {
+       "type": "numbered_list",
+       "items": [
+        {
+         "content": "3.1 细节",
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/img1.png",
+   "base64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+   "caption": "带图注的图片​"
+  },
+  {
+   "type": "image",
+   "url": "https://example.com/img2.png",
+   "caption": ""
+  },
+  {
+   "type": "video",
+   "url": "https://example.com/v.mp4",
+   "thumbnailUrl": "https://example.com/v.jpg",
+   "_cookies": "sid=1; t=2"
+  },
+  {
+   "type": "video",
+   "url": "https://example.com/v2.mp4"
+  },
+  {
+   "type": "toggle",
+   "content": "折叠块标题",
+   "children": [
+    {
+     "type": "paragraph",
+     "content": "折叠块里的段落"
+    },
+    {
+     "type": "toggle",
+     "content": "嵌套折叠",
+     "children": [
+      {
+       "type": "paragraph",
+       "content": "更深一层"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "rows": [
+    {
+     "cells": [
+      "平台",
+      "格式"
+     ],
+     "isHeader": true
+    },
+    {
+     "cells": [
+      "Notion",
+      "<strong>块</strong>"
+     ],
+     "isHeader": false
+    },
+    {
+     "cells": [
+      "飞书",
+      "文档"
+     ],
+     "isHeader": false
+    }
+   ]
+  },
+  {
+   "type": "embed",
+   "url": "https://github.com/example/repo",
+   "title": "一个仓库"
+  },
+  {
+   "type": "embed",
+   "url": "https://example.com/embed2",
+   "title": ""
+  },
+  {
+   "type": "bookmark",
+   "text": "书签标题",
+   "url": "https://example.com/bookmark",
+   "linkIndex": 2
+  },
+  {
+   "type": "todo",
+   "content": "未完成的待办",
+   "checked": false
+  },
+  {
+   "type": "todo",
+   "content": "已完成的待办",
+   "checked": true
+  },
+  {
+   "type": "column_list",
+   "columns": [
+    [
+     {
+      "type": "paragraph",
+      "content": "左栏文字"
+     }
+    ],
+    [
+     {
+      "type": "paragraph",
+      "content": "右栏文字"
+     },
+     {
+      "type": "image",
+      "url": "https://example.com/col.png",
+      "caption": "栏内图"
+     }
+    ]
+   ]
+  },
+  {
+   "type": "paragraph",
+   "content": "最后一段。"
+  }
+ ]
+}
