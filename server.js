@@ -316,6 +316,8 @@ function openSSE(res) {
 
 // 把技术性错误翻译为用户能理解的提示
 function translatePublishError(msg) {
+  const missingImage = msg.match(/飞书第 [0-9、]+ 张图片[^。]+。未创建草稿。/);
+  if (missingImage) return missingImage[0];
   if (/Target crashed|target closed|Target closed/i.test(msg)) {
     return '页面内容过大或服务器内存不足，浏览器进程崩溃。建议：1) 检查页面是否已公开 2) 减少文章中的图片数量 3) 稍后重试';
   }
@@ -350,7 +352,9 @@ app.post('/api/prepare', auth, async (req, res) => {
     sse.progress(1, 15, '正在打开页面...');
     const parsed = await crawler.crawl(url);
     const title  = parsed.title || '未命名文章';
-    sse.progress(2, 55, `已解析「${title}」${parsed.blocks?.length || 0} 个内容块`);
+    const imageCount = parsed.type === 'feishu' ? parsed.blocks.filter(b => b.type === 'image').length : undefined;
+    const imageInfo = imageCount === undefined ? '' : `，含 ${imageCount} 张正文图片`;
+    sse.progress(2, 55, `已解析「${title}」${parsed.blocks?.length || 0} 个内容块${imageInfo}`);
 
     let candidates = [];
     if (template.tailBlocks) {
@@ -375,7 +379,7 @@ app.post('/api/prepare', auth, async (req, res) => {
 
     const prepareId = putPrepare({ parsed, title, url, accountName, templateId: template.id });
     sse.progress(4, 100, candidates.length ? `找到 ${candidates.length} 篇相关文章` : '没有找到相关文章');
-    sse.done({ ok: true, prepareId, title, candidates, template: template.id, tailBlocks: template.tailBlocks });
+    sse.done({ ok: true, prepareId, title, imageCount, candidates, template: template.id, tailBlocks: template.tailBlocks });
   } catch (e) {
     console.error('[Prepare] 失败:', e.message);
     sse.done({ ok: false, error: translatePublishError(e.message) });
@@ -455,9 +459,13 @@ app.post('/api/publish', auth, async (req, res) => {
     const html = templates.renderForPublish(template, parsed, { recommendHtml, tailHtml });
 
     const client = getWechatClient(accountName);
-    sse.progress(5, 65, '正在上传图片到微信...');
+    const requiredImages = parsed.type === 'feishu'
+      ? parsed.blocks.filter(b => b.type === 'image').map(b => b.base64 || b.url) : [];
+    sse.progress(5, 65, requiredImages.length
+      ? `已读取 ${requiredImages.length} 张正文图片，正在上传到微信...`
+      : '正在上传图片到微信...');
 
-    const result = await client.publishArticle({ title, author: author || '', html, digest: digest || '' });
+    const result = await client.publishArticle({ title, author: author || '', html, digest: digest || '', requiredImages });
     sse.progress(6, 100, '发布成功！');
 
     // 写入文章库（pending，等群发后由同步任务回填 url）

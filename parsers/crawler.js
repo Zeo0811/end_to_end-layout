@@ -2,6 +2,7 @@
 // 打开 Notion/飞书公开链接，注入 parser，返回结构化 blocks
 
 const { chromium } = require('playwright');
+const { watchFeishuImages } = require('./feishu-images');
 const fs   = require('fs');
 const path = require('path');
 
@@ -213,6 +214,7 @@ async function crawl(url) {
     userAgent: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`,
   });
   const page = await context.newPage();
+  const finishFeishuImages = platform === 'feishu' && watchFeishuImages(page);
 
   // 拦截并记录所有视频相关的请求 URL（排除缩略图）
   const videoRequestUrls = [];
@@ -294,8 +296,8 @@ async function crawl(url) {
       await page.waitForTimeout(2000);
     }
 
-    // 在浏览器上下文中将所有图片转为 base64（避免服务端 fetch 签名 URL 失败）
-    await Promise.race([
+    // 飞书在滚动时读取原图，不能在滚动前改写首屏 img.src。
+    if (platform === 'notion') await Promise.race([
       convertAllImages(page),
       new Promise((_, reject) => setTimeout(() => reject(new Error('图片转换超时')), 60000)),
     ]).catch(e => console.log(`[Crawler] 图片转换异常: ${e.message}，继续解析...`));
@@ -307,7 +309,7 @@ async function crawl(url) {
 
     let result;
 
-    const PARSE_TIMEOUT = 30000; // 解析最多 30 秒
+    const PARSE_TIMEOUT = 90000; // 飞书长文需等图片加载，并为离屏重试留时间
 
     if (platform === 'notion') {
       result = await Promise.race([
@@ -332,11 +334,7 @@ async function crawl(url) {
         new Promise((_, reject) => setTimeout(() => reject(new Error('飞书解析超时')), PARSE_TIMEOUT)),
       ]);
 
-      // 飞书滚动后新加载的图片需要再次转换
-      await Promise.race([
-        convertAllImages(page),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('图片转换超时')), 60000)),
-      ]).catch(e => console.log(`[Crawler] 飞书图片转换异常: ${e.message}，继续...`));
+      await finishFeishuImages(result.blocks);
 
       // 飞书视频需要 cookie 才能下载，提取当前 session cookies
       const feishuCookies = await context.cookies();
@@ -350,8 +348,8 @@ async function crawl(url) {
       }
     }
 
-    // 将 blocks 中的 blob: 图片在页面上下文中转为 base64
-    if (result && result.blocks) {
+    // 飞书已经在每次滚动前读完图片，不再依赖页面底部仍能访问开头的 blob。
+    if (platform === 'notion' && result && result.blocks) {
       const blobUrls = result.blocks
         .filter(b => b.type === 'image' && b.url && b.url.startsWith('blob:'))
         .map(b => b.url);

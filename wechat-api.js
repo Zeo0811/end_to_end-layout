@@ -139,14 +139,28 @@ function createClient(appId, appSecret) {
     return map[mime] || '.jpg';
   }
 
-  async function processHtmlImages(html, onProgress) {
+  // 飞书正文图片每次出现都要保留。视频封面、可选推荐等不属于这份清单。
+  function checkRequiredImages(required, available, stage) {
+    if (!required.length) return;
+    const missing = [];
+    const counts = new Map();
+    for (const src of available) counts.set(src, (counts.get(src) || 0) + 1);
+    for (const [i, src] of required.entries()) {
+      if (!counts.get(src)) missing.push(i + 1);
+      else counts.set(src, counts.get(src) - 1);
+    }
+    if (missing.length) throw new Error(`第 ${missing.join('、')} 张正文图片${stage}失败，请重试。未创建草稿。`);
+  }
+
+  async function processHtmlImages(html, onProgress, requiredImages = []) {
     const images = extractImagesFromHtml(html);
+    checkRequiredImages(requiredImages, images.map(img => img.src), '排版');
     if (images.length === 0) return { html, firstImageBuffer: null, firstImageMime: null };
 
     let processedHtml    = html;
     let firstImageBuffer = null;
     let firstImageMime   = null;
-    let uploaded = 0;
+    const uploaded = new Set();
 
     // 按 src 去重，相同图片只下载上传一次
     const uniqueSrcs = [...new Set(images.map(img => img.src))];
@@ -186,6 +200,7 @@ function createClient(appId, appSecret) {
         }
         const filename = `img_${idx}${mimeToExt(img.mime)}`;
         const wechatUrl = await uploadArticleImage(img.buffer, filename, img.mime);
+        if (!/^https?:\/\//i.test(wechatUrl)) throw new Error('微信没有返回有效的图片地址');
         return { src: img.src, wechatUrl };
       }));
 
@@ -193,14 +208,15 @@ function createClient(appId, appSecret) {
         if (r.status === 'fulfilled' && r.value) {
           // replaceAll 确保同一张图多次出现都被替换
           processedHtml = processedHtml.split(r.value.src).join(r.value.wechatUrl);
-          uploaded++;
+          uploaded.add(r.value.src);
         } else if (r.status === 'rejected') {
           console.error('图片上传失败:', r.reason?.message);
         }
       }
-      if (onProgress) onProgress(uploaded, valid.length);
+      if (onProgress) onProgress(uploaded.size, valid.length);
     }
 
+    checkRequiredImages(requiredImages, images.filter(img => uploaded.has(img.src)).map(img => img.src), '上传微信');
     return { html: processedHtml, firstImageBuffer, firstImageMime };
   }
 
@@ -282,9 +298,9 @@ function createClient(appId, appSecret) {
     return processedHtml;
   }
 
-  async function publishArticle({ title, author, html, digest, thumbBuffer, thumbMime }) {
+  async function publishArticle({ title, author, html, digest, thumbBuffer, thumbMime, requiredImages = [] }) {
     console.log('[WeChat] 开始处理正文图片...');
-    const { html: imgProcessedHtml, firstImageBuffer, firstImageMime } = await processHtmlImages(html);
+    const { html: imgProcessedHtml, firstImageBuffer, firstImageMime } = await processHtmlImages(html, null, requiredImages);
 
     console.log('[WeChat] 开始处理正文视频...');
     const processedHtml = await processHtmlVideos(imgProcessedHtml);

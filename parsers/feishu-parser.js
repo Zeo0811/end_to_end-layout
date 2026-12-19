@@ -15,67 +15,105 @@ function findFeishuScroller() {
   return document.documentElement;
 }
 
-// 边滚动边收集块，用文档垂直位置去重，解决虚拟滚动 + 内容相同块丢失问题
-// 返回 Promise<{ blocks, links }>
-function scrollAndCollect() {
-  return new Promise(resolve => {
-    const scroller = findFeishuScroller();
-    const links = [];
-    const blocksByPos = new Map(); // docTop(px) -> block
-    const scrollerTop = scroller.getBoundingClientRect().top;
-
-    function snapshot() {
-      const page = document.querySelector('[data-block-type="page"]');
-      if (!page) return;
-      const currentScroll = scroller.scrollTop;
-      const els = [...page.querySelectorAll('[data-block-type]')].filter(el => {
-        const pb = el.parentElement && el.parentElement.closest('[data-block-type]');
-        return pb === page;
-      });
-      for (const el of els) {
-        // 用元素距文档顶部的绝对位置作为唯一 key，空行和重复内容都能正确区分
-        const docTop = Math.round(currentScroll + el.getBoundingClientRect().top - scrollerTop);
-        if (blocksByPos.has(docTop)) continue;
-        const { type: blockType } = getFeishuBlockType(el);
-        if (!blockType) continue;
-        const block = parseFeishuBlock(el, blockType, links);
-        if (block) blocksByPos.set(docTop, block);
-      }
-    }
-
-    const step = 300;
-    let pos = 0;
-
-    function tick() {
-      snapshot();
-      const maxScroll = scroller.scrollHeight;
-      if (pos >= maxScroll) {
-        scroller.scrollTop = 0;
-        // 按文档位置排序，保证块顺序正确
-        const sorted = [...blocksByPos.entries()]
-          .sort((a, b) => a[0] - b[0])
-          .map(([, block]) => block);
-        // 合并相邻同类型列表块，并在相邻非空段落间插入空行（模拟 Notion 行为）
-        const merged = [];
-        for (const block of sorted) {
-          const prev = merged[merged.length - 1];
-          if (prev && prev.type === block.type &&
-              (block.type === 'bulleted_list' || block.type === 'numbered_list') &&
-              block.items) {
-            prev.items.push(...block.items);
-          } else {
-            merged.push(block);
-          }
-        }
-        setTimeout(() => resolve({ blocks: merged, links }), 500);
-        return;
-      }
-      scroller.scrollTop = pos;
-      pos += step;
-      setTimeout(tick, 150);
-    }
-    tick();
+// 被虚拟滚动卸载后，飞书会回收 blob URL。离开这一屏前先读取原始字节，保留 GIF 和透明度。
+async function readFeishuBlob(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  if (!response.ok) throw new Error('暂时无法读取图片');
+  const blob = await response.blob();
+  if (!blob.size || !blob.type.startsWith('image/')) throw new Error('无效的图片');
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
   });
+}
+
+async function scrollAndCollect() {
+  const scroller = findFeishuScroller();
+  const original = scroller.scrollTop;
+  const scrollerTop = scroller.getBoundingClientRect().top;
+  const links = [];
+  const entries = new Map();
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  async function snapshot() {
+    const page = document.querySelector('[data-block-type="page"]');
+    if (!page) return;
+    const pending = [];
+    for (const el of page.querySelectorAll('[data-block-type]')) {
+      if (el.parentElement?.closest('[data-block-type]') !== page) continue;
+      const top = Math.round(scroller.scrollTop + el.getBoundingClientRect().top - scrollerTop);
+      const key = el.getAttribute('data-block-id') || top;
+      if (entries.get(key)?.block) continue;
+      const { type } = getFeishuBlockType(el);
+      if (!type) continue;
+      const block = parseFeishuBlock(el, type, links);
+      if (type !== 'image') {
+        if (block) entries.set(key, { top, block });
+        continue;
+      }
+      // 即使图片还没挂载，也先记录这个位置，避免加载慢的图片无声消失。
+      const entry = { top, block: null };
+      entries.set(key, entry);
+      if (!block) continue;
+      if (block.url.startsWith('blob:')) {
+        pending.push(readFeishuBlob(block.url).then(url => {
+          entry.block = { ...block, url };
+        }).catch(() => { /* 仍保留该位置，下一次快照会重试 */ }));
+      } else {
+        entry.block = block;
+      }
+    }
+    await Promise.all(pending);
+  }
+
+  try {
+    scroller.scrollTop = 0;
+    await wait(150);
+    let bottomPasses = 0;
+    while (true) {
+      await snapshot();
+      const bottom = scroller.scrollHeight - scroller.clientHeight;
+      if (scroller.scrollTop >= bottom - 1) {
+        // 页尾的最后一批内容可能仍在挂载。
+        if (++bottomPasses >= 3) break;
+      } else {
+        bottomPasses = 0;
+        scroller.scrollTop = Math.min(bottom, scroller.scrollTop + 300);
+      }
+      await wait(150);
+    }
+    // 慢图或提前卸载的图片只回到缺失的位置重试，不重新抓整篇。
+    for (const [key, entry] of entries) {
+      if (entry.block) continue;
+      scroller.scrollTop = Math.max(0, entry.top - scroller.clientHeight / 3);
+      for (let i = 0; i < 8 && !entries.get(key).block; i++) {
+        await wait(200);
+        await snapshot();
+      }
+    }
+    const sorted = [...entries.values()].sort((a,b) => a.top - b.top);
+    const missing = [];
+    let count = 0;
+    const blocks = [];
+    for (const { block } of sorted) {
+      if (!block || block.type === 'image') count++;
+      if (!block) { missing.push(count); continue; }
+      const prev = blocks[blocks.length - 1];
+      if (prev && prev.type === block.type && block.items &&
+          (block.type === 'bulleted_list' || block.type === 'numbered_list')) {
+        prev.items.push(...block.items);
+      } else {
+        blocks.push(block);
+      }
+    }
+    if (missing.length) throw new Error('飞书第 ' + missing.join('、') + ' 张图片未加载，请重试。未创建草稿。');
+    if (!blocks.length) throw new Error('未能读取飞书正文，请确认文档已公开后重试');
+    return { blocks, links };
+  } finally {
+    scroller.scrollTop = original;
+  }
 }
 
 function parseFeishu() {
@@ -372,7 +410,7 @@ function parseFeishuBlock(el, blockType, links) {
     case 'image': {
       const imgEl = el.querySelector('img');
       if (!imgEl) return null;
-      // 飞书图片使用 blob: URL，需保留；popup.js 的 convertImages 会在主线程 fetch 转 base64
+      // 临时地址由 scrollAndCollect 在离开当前屏幕前读取。
       const src = imgEl.currentSrc || imgEl.src || imgEl.getAttribute('src') ||
         (imgEl.getAttribute('srcset') || '').split(',')[0].trim().split(/\s+/)[0] || '';
       const captionEl = el.querySelector('[class*="caption"]') || el.querySelector('figcaption');
