@@ -10,6 +10,8 @@ const { recommend, extractEntities } = require('./recommender');
 const articleIndex = require('./article-index');
 const mpArticle    = require('./mp-article');
 const { renderCards, renderPrizeCard } = require('./card-renderer');
+const templates = require('./templates');
+const { PREVIEW_SECTIONS } = require('./templates/preview-sample');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -185,7 +187,8 @@ function auth(req, res, next) {
 }
 
 // 插件专用只读凭证。给 Chrome 插件用，避免把账号密码存进 chrome.storage。
-// 只对推荐相关的两个只读路由生效，拿不到发布、删草稿、账号管理。
+// 只对这几条只读路由生效：推荐（/api/recommend、/api/recommend-html）、文末板块（/api/tail-block）、
+// 账号列表（/api/accounts）、模板列表（/api/templates）、排版（/api/format）。拿不到发布、删草稿、账号管理。
 // 未配置 EXTENSION_API_KEY 时这条通道整个关闭，只能走正常登录。
 const EXTENSION_API_KEY = (process.env.EXTENSION_API_KEY || '').trim();
 
@@ -635,6 +638,35 @@ app.post('/api/fix-urls', auth, (req, res) => {
 // 只读路由，保证任何情况下都能拿到。
 app.get('/api/tail-block', authOrKey, async (req, res) => {
   res.json({ html: await getTailBlock() });
+});
+
+// ── 排版模板 ──
+
+app.get('/api/templates', authOrKey, (req, res) => {
+  res.json({ ok: true, templates: templates.listTemplates() });
+});
+
+// 服务器排版，只给有分段排版的模板（目前是周哈里）。
+// 十字路口专用一律在插件本地排版：插件和服务器两份十字路口代码本来就有细微差别，
+// 这里拒掉，免得有人把插件切到服务器版、改变线上十字路口的输出。
+app.post('/api/format', authOrKey, (req, res) => {
+  const { parsed, template: templateId, segments } = req.body || {};
+  if (!parsed || !Array.isArray(parsed.blocks)) return res.status(400).json({ error: '缺少解析结果' });
+  const template = templates.getTemplate(templateId);
+  if (!template) return res.status(400).json({ error: '未知模板：' + templateId });
+  if (!template.renderSegments) return res.status(400).json({ error: '十字路口专用在插件本地排版，不走服务器' });
+  const n = Number.isInteger(segments) && segments >= 1 && segments <= 10 ? segments : 0;
+  res.json({ ok: true, html: template.render(parsed), segments: n ? template.renderSegments(parsed, n) : [] });
+});
+
+// 样式预览页用，不要登录。只返回 id 和名字，不带 defaultForAccounts，免得公开页面暴露账号名。
+app.get('/api/template-preview', (req, res) => {
+  const id = req.query.template;
+  if (!id) return res.json({ ok: true, templates: templates.listTemplates().map(({ id, name }) => ({ id, name })) });
+  const template = templates.getTemplate(String(id));
+  if (!template) return res.status(400).json({ error: '未知模板：' + id });
+  const cards = PREVIEW_SECTIONS.map(({ label, doc }) => ({ label, html: template.render(structuredClone(doc)) }));
+  res.json({ ok: true, id: template.id, name: template.name, cards });
 });
 
 // 算推荐候选。纯计算，不碰浏览器，毫秒级。
