@@ -141,3 +141,20 @@ test('publish：不认识的模板直接 400', async () => {
   assert.strictEqual(status, 400);
   assert.strictEqual(body.error, '未知模板：nope');
 });
+
+test('账号改名接口：测试账号 → 周哈里', async () => {
+  assert.strictEqual((await post('/api/accounts', { name: '测试账号', appId: 'a', appSecret: 'b' }, auth())).status, 200);
+  const { status, body } = await post('/api/accounts/rename', { from: '测试账号', to: '周哈里' }, auth());
+  assert.strictEqual(status, 200);
+  assert.strictEqual(body.ok, true);
+  assert.strictEqual(body.changed, true);
+  const names = (await get('/api/accounts', auth())).body.accounts.map(a => a.name);
+  assert.ok(names.includes('周哈里'));
+  assert.ok(!names.includes('测试账号'));
+});
+
+test('账号改名接口：缺字段 400、插件 key 不能改名', async () => {
+  assert.strictEqual((await post('/api/accounts/rename', { from: '测试账号' }, auth())).status, 400);
+  assert.strictEqual((await post('/api/accounts/rename', { to: '周哈里' }, auth())).status, 400);
+  assert.strictEqual((await post('/api/accounts/rename', { from: '周哈里', to: '别的' }, KEY)).status, 401);
+});

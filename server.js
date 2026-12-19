@@ -271,6 +271,20 @@ app.post('/api/accounts', auth, adminOnly, (req, res) => {
   }
 });
 
+// 改名只动系统里的显示名，公众号本身不变。关联的发布记录、文章库跟着走；目标名已存在就合并。
+app.post('/api/accounts/rename', auth, adminOnly, (req, res) => {
+  try {
+    const { from, to } = req.body || {};
+    if (!from || !to) return res.status(400).json({ error: '缺少原名或新名' });
+    const result = db.renameAccount(from, to);
+    clientCache.delete(from);
+    clientCache.delete(to);
+    res.json({ ok: true, ...result });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.delete('/api/accounts/:name', auth, adminOnly, (req, res) => {
   try {
     db.removeAccount(req.params.name);
