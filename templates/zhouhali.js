@@ -134,11 +134,15 @@ function rule(style) {
 
 function renderH1(content) {
   const { num, title } = splitNumeral(content);
+  // 避免公众号编辑器重排表格列宽。两位数字约 34px，另留 12px 间距。
+  // 编号占用行首的内边距，细线按剩余内容区的 100% 排版。
+  const gutter = '46px';
+  const inline = 'display:inline-block;vertical-align:middle;';
   const numRow = num
-    ? `<table style="width:100%;border-collapse:collapse;margin:0 0 10px;border:none;"><tr>`
-      + `<td style="width:1%;white-space:nowrap;padding:0 12px 0 0;border:none;vertical-align:middle;font-family:${NUMF};font-size:30px;font-weight:300;line-height:1;color:${STEEL};letter-spacing:0;">${num}</td>`
-      + `<td style="padding:0;border:none;vertical-align:middle;">${rule(`border-top:1px solid ${LINE};`)}</td>`
-      + `</tr></table>`
+    ? `<section style="width:100%;box-sizing:border-box;margin:0 0 10px;padding-left:${gutter};text-align:left;font-size:0;letter-spacing:0;line-height:0;">`
+      + `<section style="${inline}width:${gutter};margin-left:-${gutter};font-family:${NUMF};font-size:30px;font-weight:300;line-height:1;color:${STEEL};letter-spacing:0;white-space:nowrap;">${num}</section>`
+      + rule(`${inline}width:100%;border-top:1px solid ${LINE};`)
+      + `</section>`
     : '';
   return `<section style="margin:64px 0 30px;">${numRow}`
     + `<section style="font-size:21px;font-weight:700;color:${NAVY};line-height:1.45;letter-spacing:0.04em;">${pi(title)}</section>`
