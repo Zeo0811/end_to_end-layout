@@ -522,7 +522,11 @@
             </div>
             <div class="field">
               <label>目标公众号</label>
-              <select id="accountSelect"><option value="">加载中...</option></select>
+              <select id="accountSelect" onchange="applyDefaultTemplate()"><option value="">加载中...</option></select>
+            </div>
+            <div class="field">
+              <label>排版模板</label>
+              <select id="templateSelect"><option value="">加载中...</option></select>
             </div>
             <div class="field">
               <label>作者（可选）</label>
@@ -747,7 +751,7 @@
       if (mtab) mtab.classList.add('active');
 
       if (name === 'publish' && token) {
-        loadAccounts();
+        loadAccountsAndTemplates();
         loadLogs();
       }
     }
@@ -812,7 +816,7 @@
           document.getElementById('panel-publish').classList.add('active');
           document.querySelectorAll('.tab-btn')[0].classList.add('active');
           document.getElementById('mtab-publish')?.classList.add('active');
-          loadAccounts();
+          loadAccountsAndTemplates();
           loadLogs();
         } else { showLoginError(data.error); }
       } catch (e) { showLoginError(e.message); }
@@ -854,6 +858,35 @@
         document.getElementById('adminBadge').style.display = '';
         document.getElementById('adminLink').style.display = '';
       }
+    }
+
+    // ── 排版模板 ──
+    let templatesList = [];
+
+    async function loadTemplates() {
+      const select = document.getElementById('templateSelect');
+      try {
+        const data = await api('/api/templates');
+        templatesList = data.templates || [];
+      } catch (_) { templatesList = []; }
+      // 拉不到列表就留一个空值，服务器按账号默认模板排版
+      select.innerHTML = templatesList.length
+        ? templatesList.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')
+        : '<option value="">按账号默认</option>';
+    }
+
+    // 按当前选中的账号选默认模板：哪个模板的 defaultForAccounts 含它就选哪个，否则十字路口专用
+    function applyDefaultTemplate() {
+      const accountName = document.getElementById('accountSelect').value;
+      const select = document.getElementById('templateSelect');
+      if (!templatesList.length) return;
+      const hit = templatesList.find(t => (t.defaultForAccounts || []).includes(accountName));
+      select.value = hit ? hit.id : 'crossing';
+    }
+
+    async function loadAccountsAndTemplates() {
+      await Promise.all([loadAccounts(), loadTemplates()]);
+      applyDefaultTemplate();
     }
 
     async function loadAccounts() {
@@ -941,8 +974,13 @@
         const res = await fetch('/api/prepare', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-          body: JSON.stringify({ url, accountName }),
+          body: JSON.stringify({ url, accountName, template: document.getElementById('templateSelect').value }),
         });
+        // 参数不对时服务器直接回 JSON 错误，不开 SSE
+        if (!(res.headers.get('content-type') || '').includes('text/event-stream')) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `HTTP ${res.status}`);
+        }
         const data = await readSSE(res, d => {
           fill.style.width = d.percent + '%';
           setPublishBusy(true, d.msg);
@@ -958,6 +996,14 @@
         }
 
         currentPrepare = { prepareId: data.prepareId, title: data.title, author, digest };
+
+        // 不带文末板块的模板（周哈里）不出勾选面板，直接发
+        if (data.tailBlocks === false) {
+          const tplName = (templatesList.find(t => t.id === data.template) || {}).name || data.template;
+          addPublishLog(`「${tplName}」模板不加推荐阅读和文末板块`);
+          await runPublish([]);
+          return;
+        }
 
         // 没有相关文章就不打断，直接发
         if (!data.candidates || data.candidates.length === 0) {
