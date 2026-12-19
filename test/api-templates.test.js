@@ -129,3 +129,15 @@ test('预览示例：21 张卡片，标签顺序照十字路口预览页', () =>
     assert.ok(Array.isArray(s.doc.links), s.label);
   }
 });
+
+test('prepare：不认识的模板直接 400，不开 SSE', async () => {
+  const { status, body } = await post('/api/prepare', { url: 'https://x.feishu.cn/docx/a', accountName: '周哈里', template: 'nope' }, auth());
+  assert.strictEqual(status, 400);
+  assert.strictEqual(body.error, '未知模板：nope');
+});
+
+test('publish：不认识的模板直接 400', async () => {
+  const { status, body } = await post('/api/publish', { url: 'https://x.feishu.cn/docx/a', accountName: '周哈里', template: 'nope' }, auth());
+  assert.strictEqual(status, 400);
+  assert.strictEqual(body.error, '未知模板：nope');
+});

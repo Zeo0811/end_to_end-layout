@@ -320,6 +320,9 @@ app.post('/api/prepare', auth, async (req, res) => {
   const { accountName } = req.body;
   if (!url)         return res.status(400).json({ error: '缺少链接' });
   if (!accountName) return res.status(400).json({ error: '请选择公众号' });
+  const resolved = templates.resolveTemplate(accountName, req.body.template);
+  if (resolved.error) return res.status(400).json({ error: resolved.error });
+  const { template } = resolved;
 
   const sse = openSSE(res);
   try {
@@ -335,25 +338,30 @@ app.post('/api/prepare', auth, async (req, res) => {
     const title  = parsed.title || '未命名文章';
     sse.progress(2, 55, `已解析「${title}」${parsed.blocks?.length || 0} 个内容块`);
 
-    sse.progress(3, 75, '正在查找相关的历史文章...');
-    const bodyText = articleIndex.parsedToText(parsed);
-    const current = {
-      entities:    extractEntities(title, bodyText),
-      summaryText: articleIndex.makeSummary(title, bodyText),
-      url:         '',
-      sourceUrl:   url,
-      title,   // 重发旧文时靠标题排掉自己
-    };
-    const { docFreq, totalDocs } = db.getEntityDocFreq(accountName);
-    const candidates = recommend({
-      current,
-      candidates: db.listPublishedArticles(accountName),
-      docFreq, totalDocs, limit: 8,
-    });
+    let candidates = [];
+    if (template.tailBlocks) {
+      sse.progress(3, 75, '正在查找相关的历史文章...');
+      const bodyText = articleIndex.parsedToText(parsed);
+      const current = {
+        entities:    extractEntities(title, bodyText),
+        summaryText: articleIndex.makeSummary(title, bodyText),
+        url:         '',
+        sourceUrl:   url,
+        title,   // 重发旧文时靠标题排掉自己
+      };
+      const { docFreq, totalDocs } = db.getEntityDocFreq(accountName);
+      candidates = recommend({
+        current,
+        candidates: db.listPublishedArticles(accountName),
+        docFreq, totalDocs, limit: 8,
+      });
+    } else {
+      sse.progress(3, 75, `「${template.name}」模板不加推荐阅读`);
+    }
 
-    const prepareId = putPrepare({ parsed, title, url, accountName });
+    const prepareId = putPrepare({ parsed, title, url, accountName, templateId: template.id });
     sse.progress(4, 100, candidates.length ? `找到 ${candidates.length} 篇相关文章` : '没有找到相关文章');
-    sse.done({ ok: true, prepareId, title, candidates });
+    sse.done({ ok: true, prepareId, title, candidates, template: template.id, tailBlocks: template.tailBlocks });
   } catch (e) {
     console.error('[Prepare] 失败:', e.message);
     sse.done({ ok: false, error: translatePublishError(e.message) });
@@ -378,6 +386,12 @@ app.post('/api/publish', auth, async (req, res) => {
 
   if (!url)         return res.status(400).json({ error: '缺少链接' });
   if (!accountName) return res.status(400).json({ error: '请选择公众号' });
+  // 走过 prepare 的以 prepare 选定的模板为准，忽略这次请求里的 template
+  const resolved = cached
+    ? { template: templates.getTemplate(cached.templateId) || templates.resolveTemplate(accountName).template }
+    : templates.resolveTemplate(accountName, req.body.template);
+  if (resolved.error) return res.status(400).json({ error: resolved.error });
+  const { template } = resolved;
 
   const sse = openSSE(res);
   let title = '';
@@ -396,9 +410,9 @@ app.post('/api/publish', auth, async (req, res) => {
 
     // 推荐阅读板块。每张卡片合成一张 JPEG —— 微信会改文字链接的结构和样式，
     // 一张图配一个 <a> 是唯一稳的形态。任何一步失败都不阻断发布。
-    let appendHtml = '';
+    let recommendHtml = '';
     const ids = Array.isArray(selectedIds) ? selectedIds : [];
-    if (ids.length > 0) {
+    if (template.tailBlocks && ids.length > 0) {
       sse.progress(3, 45, `正在合成 ${ids.length} 张推荐卡片...`);
       try {
         const pool   = db.listPublishedArticles(accountName);
@@ -409,7 +423,7 @@ app.post('/api/publish', auth, async (req, res) => {
           date:  String(a.publishedAt || '').slice(0, 10).replace(/-/g, '.'),
           coverUrl: a.thumbUrl,
         })).map((x, i) => ({ ...x, url: chosen[i].url })));
-        appendHtml = buildRecommendBlock(cards);
+        recommendHtml = buildRecommendBlock(cards);
         if (cards.length < chosen.length) {
           sse.progress(3, 50, `${chosen.length - cards.length} 篇因封面取不到被跳过`);
         }
@@ -420,10 +434,11 @@ app.post('/api/publish', auth, async (req, res) => {
     }
 
     // 会员群 + 评论有奖固定加在最后。有推荐阅读时排在它下面，没有就直接接正文后面。
-    appendHtml += await getTailBlock();
+    // 不带文末板块的模板（周哈里）三块都不加。
+    const tailHtml = template.tailBlocks ? await getTailBlock() : '';
 
     sse.progress(4, 55, '正在排版格式化...');
-    const html = formatToWechat(parsed, { appendHtml });
+    const html = templates.renderForPublish(template, parsed, { recommendHtml, tailHtml });
 
     const client = getWechatClient(accountName);
     sse.progress(5, 65, '正在上传图片到微信...');
