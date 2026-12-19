@@ -234,6 +234,26 @@
       margin-bottom: 16px; letter-spacing: .5px;
     }
     .divider-line { border: none; border-top: 1px dashed #ddd; margin: 0 0 16px 0; }
+    /* 模板分类条 */
+    .tpl-tabs { display: flex; justify-content: center; gap: 8px; max-width: 1400px; margin: -16px auto 28px; }
+    .tpl-tabs:empty { display: none; }
+    .tpl-tab {
+      flex: 0 0 auto; white-space: nowrap; cursor: pointer; font-family: inherit;
+      font-size: 13px; padding: 6px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: #fff; color: var(--gray);
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .tpl-tab:hover { border-color: var(--green-border); color: var(--dark); }
+    .tpl-tab.active { background: var(--green); border-color: var(--green); color: #fff; }
+    /* 卡片里第一个块去掉上边距：标题的上边距在正文里有用，单独放卡片里只是空白 */
+    #preview-grid-tpl .demo-block > section > :first-child { margin-top: 0 !important; }
+    @media (max-width: 640px) {
+      .tpl-tabs {
+        justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        scrollbar-width: none; margin: -8px -12px 16px; padding: 0 12px 2px;
+      }
+      .tpl-tabs::-webkit-scrollbar { display: none; }
+    }
 
     /* ── 插件下载 Tab ── */
     #panel-plugin { padding: 0; }
@@ -569,7 +589,9 @@
     <div class="tab-panel active" id="panel-preview">
       <div class="preview-title">样式预览</div>
       <div class="preview-sub">以下为转换后发布到微信公众号的实际渲染效果</div>
+      <div class="tpl-tabs" id="tplTabs"></div>
       <div class="grid" id="preview-grid"></div>
+      <div class="grid" id="preview-grid-tpl" style="display:none"></div>
     </div>
 
     <!-- Tab 3: 插件下载 -->
@@ -728,6 +750,58 @@
       demoCard('embed · 嵌入链接', `<section style="${PS.embed_wrapper}"><p style="${PS.embed_label}">\uD83D\uDCCE 嵌入内容</p><p style="${PS.embed_link}">https://github.com/Zeo0811/end_to_end-layout</p></section>`),
       demoCard('footnotes · 脚注', `<p style="${PS.p}">这段文字引用了一个外部链接<sup style="font-size:.7em;color:#222222;font-weight:bold;line-height:0;vertical-align:super;">[1]</sup>，脚注会统一列在文末。</p><section style="${PS.footnotes_wrapper}"><p style="${PS.footnotes_title}">参考资料</p><p style="${PS.footnote_item}"><span style="${PS.footnote_num}">[1]</span>十字路口排版：<span style="color:#888888">https://github.com/Zeo0811/end_to_end-layout</span></p></section>`),
     ].join('');
+
+    // ── 按模板分类 ──
+    // 十字路口专用用上面写死的卡片；其他模板的卡片由服务器用真排版器生成，每个模板拉一次后缓存。
+    // 拉不到分类列表就不显示分类条，页面和原来一样。
+    const tplCardsCache = {};
+
+    async function initTemplateTabs() {
+      let list = null;
+      try {
+        const data = await (await fetch('/api/template-preview')).json();
+        if (data.ok && Array.isArray(data.templates)) list = data.templates;
+      } catch (_) {}
+      if (!list || list.length < 2) return;
+      const bar = document.getElementById('tplTabs');
+      bar.innerHTML = list.map(t =>
+        `<button type="button" class="tpl-tab${t.id === 'crossing' ? ' active' : ''}" data-id="${esc(t.id)}">${esc(t.name)}</button>`
+      ).join('');
+      bar.addEventListener('click', e => {
+        const btn = e.target.closest('.tpl-tab');
+        if (btn) showTemplatePreview(btn.dataset.id);
+      });
+    }
+
+    async function showTemplatePreview(id) {
+      document.querySelectorAll('#tplTabs .tpl-tab').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+      const crossingGrid = document.getElementById('preview-grid');
+      const tplGrid      = document.getElementById('preview-grid-tpl');
+      if (id === 'crossing') {
+        crossingGrid.style.display = '';
+        tplGrid.style.display = 'none';
+        return;
+      }
+      crossingGrid.style.display = 'none';
+      tplGrid.style.display = '';
+      if (!tplCardsCache[id]) {
+        tplGrid.innerHTML = '<div class="demo-block">加载中...</div>';
+        try {
+          const data = await (await fetch('/api/template-preview?template=' + encodeURIComponent(id))).json();
+          if (!data.ok) throw new Error(data.error || '加载失败');
+          tplCardsCache[id] = data.cards.map(c =>
+            `<div class="demo-block"><span class="demo-label">${esc(c.label)}</span><hr class="divider-line"/>${c.html}</div>`
+          ).join('');
+        } catch (e) {
+          tplGrid.innerHTML = `<div class="demo-block">预览加载失败：${esc(e.message)}</div>`;
+          return;
+        }
+      }
+      // 加载期间用户可能已经点了别的分类
+      if (document.querySelector('#tplTabs .tpl-tab.active')?.dataset.id === id) tplGrid.innerHTML = tplCardsCache[id];
+    }
+
+    initTemplateTabs();
 
     // ══════════════════════════════════
     //  Tab 切换
