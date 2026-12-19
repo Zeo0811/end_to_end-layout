@@ -105,3 +105,16 @@ for (const name of FIXTURES) {
     segs.forEach((s, i) => assert.strictEqual(s.includes('参考资料'), i === segs.length - 1 && f.links.length > 0));
   });
 }
+
+// 微信粘贴和建草稿都会删掉没有文字的空元素：线条不能画在空 section 上
+test('没有空元素：一级标题细线、二级标题短粗条、分割线都有内容', () => {
+  const empty = /<(section|p|span|td)\b[^>]*>\s*<\/\1>/;
+  for (const block of [{ type: 'h1', content: '一、背景' }, { type: 'h2', content: '小节' }, { type: 'divider' }]) {
+    const h = one(block);
+    assert.ok(!empty.test(h), `${block.type}: ${h.match(empty) && h.match(empty)[0]}`);
+  }
+  for (const name of FIXTURES) {
+    const h = Z.formatToWechat(loadFixture(name));
+    assert.ok(!empty.test(h), `${name}: ${h.match(empty) && h.match(empty)[0]}`);
+  }
+});

@@ -127,12 +127,17 @@ const piTrim = (html) => pi(trimBr(clean(html)));
 
 // ── 块 ───────────────────────────────────────────────────────────────
 
+// 线条：微信粘贴和建草稿都会删掉没有文字的空元素，所以放一个看不见的空格撑住（同空心圆点的写法）
+function rule(style) {
+  return `<section style="${style}height:0;font-size:0;line-height:0;overflow:hidden;">&nbsp;</section>`;
+}
+
 function renderH1(content) {
   const { num, title } = splitNumeral(content);
   const numRow = num
     ? `<table style="width:100%;border-collapse:collapse;margin:0 0 10px;border:none;"><tr>`
       + `<td style="width:1%;white-space:nowrap;padding:0 12px 0 0;border:none;vertical-align:middle;font-family:${NUMF};font-size:30px;font-weight:300;line-height:1;color:${STEEL};letter-spacing:0;">${num}</td>`
-      + `<td style="padding:0;border:none;vertical-align:middle;"><section style="border-top:1px solid ${LINE};height:0;"></section></td>`
+      + `<td style="padding:0;border:none;vertical-align:middle;">${rule(`border-top:1px solid ${LINE};`)}</td>`
       + `</tr></table>`
     : '';
   return `<section style="margin:64px 0 30px;">${numRow}`
@@ -143,7 +148,7 @@ function renderH1(content) {
 function renderH2(content) {
   return `<section style="margin:40px 0 22px;">`
     + `<section style="display:inline-block;padding-right:28px;border-bottom:1px solid ${STEEL};font-size:16px;font-weight:700;color:${STEEL_D};line-height:2.4;letter-spacing:0.05em;">${piTrim(content)}</section>`
-    + `<section style="width:48px;border-top:3px solid ${STEEL};height:0;"></section>`
+    + rule(`width:48px;border-top:3px solid ${STEEL};`)
     + `</section>`;
 }
 
@@ -259,7 +264,7 @@ function renderBlock(block, links, depth) {
     case 'callout':
       return `<section style="font-family:${WX_FONT};font-size:14px;color:${TXT};letter-spacing:0.04em;line-height:1.85em;margin:0 0 26px;padding:16px 18px;background-color:#fff;border:1px solid ${LINE};border-top:3px solid ${NAVY};text-align:left;">${piTrim(block.content)}</section>`;
     case 'code': return renderCode(block);
-    case 'divider': return `<section style="border-top:1px solid ${LINE};height:0;margin:8px 0 34px;"></section>`;
+    case 'divider': return rule(`border-top:1px solid ${LINE};margin:8px 0 34px;`);
     case 'bulleted_list': return renderList(block.items, false, depth, links);
     case 'numbered_list': return renderList(block.items, true, depth, links);
     case 'image': return renderImage(block);
