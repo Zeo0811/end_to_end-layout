@@ -1,6 +1,20 @@
 // 微信公众号 API 封装（多账号版本）
 // 通过 createClient(appId, appSecret) 创建独立实例，各自维护 token 缓存
 
+// 微信接口只接受 IP 白名单里的调用方，而 Railway 的出口 IP 会随部署变化。
+// 配了下面两个变量，所有微信接口请求就经固定 IP 的中转机转发：
+//   WECHAT_API_BASE     中转地址，如 https://aws-us.tail631227.ts.net；不配则直连 api.weixin.qq.com
+//   WECHAT_RELAY_TOKEN  中转机校验的令牌，放在请求头 X-Relay-Token 里
+function wechatApiBase() {
+  return (process.env.WECHAT_API_BASE || 'https://api.weixin.qq.com').trim().replace(/\/+$/, '');
+}
+
+function wechatFetch(url, options = {}) {
+  const token = (process.env.WECHAT_RELAY_TOKEN || '').trim();
+  if (!token) return fetch(url, options);
+  return fetch(url, { ...options, headers: { ...options.headers, 'X-Relay-Token': token } });
+}
+
 function createClient(appId, appSecret) {
   if (!appId || !appSecret) {
     throw new Error('未提供 appId 或 appSecret');
@@ -20,11 +34,12 @@ function createClient(appId, appSecret) {
   }
 
   async function _refreshToken() {
-    const url = `https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=${appId}&secret=${appSecret}`;
-    const res  = await fetch(url);
+    const url = `${wechatApiBase()}/cgi-bin/token?grant_type=client_credential&appid=${appId}&secret=${appSecret}`;
+    const res  = await wechatFetch(url);
     const data = await res.json();
     if (data.errcode) {
-      throw new Error(`获取 access_token 失败: [${data.errcode}] ${data.errmsg}`);
+      const hint = data.errcode === 40164 ? '（把报错里的 IP 加到公众号后台「设置与开发 → 基本配置 → IP 白名单」）' : '';
+      throw new Error(`获取 access_token 失败: [${data.errcode}] ${data.errmsg}${hint}`);
     }
     tokenCache = {
       token:     data.access_token,
@@ -78,11 +93,11 @@ function createClient(appId, appSecret) {
   async function uploadArticleImage(imageBuffer, filename, mimeType) {
     return apiCallWithRetry(async () => {
       const token = await getAccessToken();
-      const url   = `https://api.weixin.qq.com/cgi-bin/media/uploadimg?access_token=${token}`;
+      const url   = `${wechatApiBase()}/cgi-bin/media/uploadimg?access_token=${token}`;
       const { body, contentType } = buildMultipart([
         { name: 'media', filename: filename || 'image.jpg', contentType: mimeType || 'image/jpeg', value: imageBuffer },
       ]);
-      const res  = await fetch(url, { method: 'POST', headers: { 'Content-Type': contentType }, body, signal: AbortSignal.timeout(30000) });
+      const res  = await wechatFetch(url, { method: 'POST', headers: { 'Content-Type': contentType }, body, signal: AbortSignal.timeout(30000) });
       const data = await res.json();
       if (data.errcode) throw new Error(`上传文章图片失败: [${data.errcode}] ${data.errmsg}`);
       return data.url;
@@ -92,11 +107,11 @@ function createClient(appId, appSecret) {
   async function uploadPermanentImage(imageBuffer, filename, mimeType) {
     return apiCallWithRetry(async () => {
       const token = await getAccessToken();
-      const url   = `https://api.weixin.qq.com/cgi-bin/material/add_material?access_token=${token}&type=image`;
+      const url   = `${wechatApiBase()}/cgi-bin/material/add_material?access_token=${token}&type=image`;
       const { body, contentType } = buildMultipart([
         { name: 'media', filename: filename || 'thumb.jpg', contentType: mimeType || 'image/jpeg', value: imageBuffer },
       ]);
-      const res  = await fetch(url, { method: 'POST', headers: { 'Content-Type': contentType }, body, signal: AbortSignal.timeout(30000) });
+      const res  = await wechatFetch(url, { method: 'POST', headers: { 'Content-Type': contentType }, body, signal: AbortSignal.timeout(30000) });
       const data = await res.json();
       if (data.errcode) throw new Error(`上传永久素材失败: [${data.errcode}] ${data.errmsg}`);
       return { media_id: data.media_id, url: data.url };
@@ -106,8 +121,8 @@ function createClient(appId, appSecret) {
   async function createDraft(articles) {
     return apiCallWithRetry(async () => {
       const token = await getAccessToken();
-      const url   = `https://api.weixin.qq.com/cgi-bin/draft/add?access_token=${token}`;
-      const res = await fetch(url, {
+      const url   = `${wechatApiBase()}/cgi-bin/draft/add?access_token=${token}`;
+      const res = await wechatFetch(url, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ articles }),
@@ -222,13 +237,13 @@ function createClient(appId, appSecret) {
 
   async function uploadVideo(videoBuffer, filename, title, description) {
     const token = await getAccessToken();
-    const url   = `https://api.weixin.qq.com/cgi-bin/material/add_material?access_token=${token}&type=video`;
+    const url   = `${wechatApiBase()}/cgi-bin/material/add_material?access_token=${token}&type=video`;
     const descJson = JSON.stringify({ title: title || '视频', introduction: description || '' });
     const { body, contentType } = buildMultipart([
       { name: 'media',       filename: filename || 'video.mp4', contentType: 'video/mp4', value: videoBuffer },
       { name: 'description', value: descJson },
     ]);
-    const res  = await fetch(url, { method: 'POST', headers: { 'Content-Type': contentType }, body });
+    const res  = await wechatFetch(url, { method: 'POST', headers: { 'Content-Type': contentType }, body });
     const data = await res.json();
     if (data.errcode) throw new Error(`上传视频失败: [${data.errcode}] ${data.errmsg}`);
     console.log('[WeChat] 视频上传成功, media_id:', data.media_id);
@@ -336,8 +351,8 @@ function createClient(appId, appSecret) {
   async function getDraft(mediaId) {
     return apiCallWithRetry(async () => {
       const token = await getAccessToken();
-      const url   = `https://api.weixin.qq.com/cgi-bin/draft/get?access_token=${token}`;
-      const res = await fetch(url, {
+      const url   = `${wechatApiBase()}/cgi-bin/draft/get?access_token=${token}`;
+      const res = await wechatFetch(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ media_id: mediaId }),
       });
@@ -350,8 +365,8 @@ function createClient(appId, appSecret) {
   async function deleteDraft(mediaId) {
     return apiCallWithRetry(async () => {
       const token = await getAccessToken();
-      const url   = `https://api.weixin.qq.com/cgi-bin/draft/delete?access_token=${token}`;
-      const res = await fetch(url, {
+      const url   = `${wechatApiBase()}/cgi-bin/draft/delete?access_token=${token}`;
+      const res = await wechatFetch(url, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ media_id: mediaId }),
@@ -366,8 +381,8 @@ function createClient(appId, appSecret) {
   async function getFreePublishList(offset = 0, count = 20) {
     return apiCallWithRetry(async () => {
       const token = await getAccessToken();
-      const url   = `https://api.weixin.qq.com/cgi-bin/freepublish/batchget?access_token=${token}`;
-      const res = await fetch(url, {
+      const url   = `${wechatApiBase()}/cgi-bin/freepublish/batchget?access_token=${token}`;
+      const res = await wechatFetch(url, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ offset, count, no_content: 0 }),
@@ -384,8 +399,8 @@ function createClient(appId, appSecret) {
   async function getMaterialNewsList(offset = 0, count = 20) {
     return apiCallWithRetry(async () => {
       const token = await getAccessToken();
-      const url   = `https://api.weixin.qq.com/cgi-bin/material/batchget_material?access_token=${token}`;
-      const res = await fetch(url, {
+      const url   = `${wechatApiBase()}/cgi-bin/material/batchget_material?access_token=${token}`;
+      const res = await wechatFetch(url, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ type: 'news', offset, count }),
@@ -401,8 +416,8 @@ function createClient(appId, appSecret) {
   async function getMaterialCount() {
     return apiCallWithRetry(async () => {
       const token = await getAccessToken();
-      const url   = `https://api.weixin.qq.com/cgi-bin/material/get_materialcount?access_token=${token}`;
-      const res   = await fetch(url);
+      const url   = `${wechatApiBase()}/cgi-bin/material/get_materialcount?access_token=${token}`;
+      const res   = await wechatFetch(url);
       const data  = await res.json();
       if (data.errcode) throw new Error(`获取素材数量失败: [${data.errcode}] ${data.errmsg}`);
       return data;
