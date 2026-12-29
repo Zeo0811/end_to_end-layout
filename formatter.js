@@ -371,6 +371,10 @@ function pi(html) {
     .replace(/<s>([\s\S]*?)<\/s>/g,
       `<s style="${S.s}">$1</s>`)
     .replace(/<a\s+href="([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g, (_, href, attrs, text) => {
+      // 正文/列表/引用内的公众号文章链接：输出纯净 <a>，由微信渲染为原生可跳转公众号文字链接
+      if (attrs.includes('data-wechat-link')) {
+        return `<a href="${href}">${text}</a>`;
+      }
       // callout 内公众号跳转链接：不加下划线
       if (attrs.includes('data-wechat-callout')) {
         return `<a href="${href}" style="text-decoration:none;color:#222222;word-break:normal;overflow-wrap:break-word;">${text}</a>`;

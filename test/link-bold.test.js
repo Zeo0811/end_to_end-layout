@@ -66,6 +66,35 @@ for (const [file, fn] of [['notion-parser.js', 'convertNodeToHtml'], ['feishu-pa
     assert.match(h, /^<a href="https:\/\/mp\.weixin\.qq\.com\/s\/abc" data-wechat-callout="1"><strong>往期文章<\/strong><\/a>$/);
     assert.strictEqual(links.length, 0);
   });
+
+  test(`${file}: 正文内公众号链接（短链与 __biz 长链）直接渲染为可跳转 <a>，不进注脚；非微信外链仍走注脚`, () => {
+    const { formatToWechat } = require('../formatter');
+    const Z = require('../templates/zhouhali');
+    const links = [];
+    const wxShort = 'https://mp.weixin.qq.com/s/Vsl1d6kkigHayfDWzDMFYw';
+    const wxLong  = 'https://mp.weixin.qq.com/s?__biz=MzAxMDMxOTI2NA==&mid=2649102070&idx=1&sn=33af085df68f4ac449f82ff9e5fbb776&chksm=821b14b8';
+    const extUrl  = 'https://x.com/karpathy/status/123';
+    const h = convert(root(
+      text('先看'),
+      a(wxShort, text('《播客一》')),
+      text('和'),
+      a(wxLong, bold(text('《播客二》'))),
+      text('，外链见'),
+      a(extUrl, text('推文')),
+    ), links);
+    assert.strictEqual(links.length, 1, '只有非微信外链进入参考资料');
+    assert.strictEqual(links[0].url, extUrl);
+    assert.ok(!h.includes('<sup>[2]</sup>'), '公众号链接不生成角标');
+    assert.ok(h.includes('<sup>[1]</sup>'), '非微信外链保留 [1] 角标');
+
+    const outCrossing = formatToWechat({ title: 'T', links, blocks: [{ type: 'paragraph', content: h }] });
+    assert.ok(outCrossing.includes(`<a href="${wxShort}">《播客一》</a>`), outCrossing);
+    assert.ok(outCrossing.includes(`<a href="${wxLong.replace(/&/g, '&amp;')}"><strong`), outCrossing);
+    assert.ok(outCrossing.includes('参考资料') && !outCrossing.includes('Vsl1d6kkigHayfDWzDMFYw"></span>'));
+
+    const outZhou = Z.formatToWechat({ title: 'T', links, blocks: [{ type: 'paragraph', content: h }] });
+    assert.ok(outZhou.includes(`<a href="${wxShort}">《播客一》</a>`), outZhou);
+  });
 }
 
 // 角标不能带下划线：<u>文字<sup>[1]</sup></u> 时下划线会画到角标上，inline-block 截断传递

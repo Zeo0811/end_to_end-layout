@@ -110,9 +110,11 @@ function pi(html) {
     .replace(/<code>([\s\S]*?)<\/code>/g, `<code style="${ST.codeInline}">$1</code>`)
     .replace(/<s>([\s\S]*?)<\/s>/g, `<s style="${ST.s}">$1</s>`)
     .replace(/<u>([\s\S]*?)<\/u>/g, `<span style="${ST.u}">$1</span>`)
-    .replace(/<a\s+href="([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g, (_, href, attrs, text) =>
+    .replace(/<a\s+href="([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g, (_, href, attrs, text) => {
+      if (attrs.includes('data-wechat-link')) return `<a href="${href}">${text}</a>`;
       // callout 里的公众号跳转链接不加下划线，和十字路口一致
-      `<a href="${href}" style="${attrs.includes('data-wechat-callout') ? ST.linkPlain : ST.link}">${text}</a>`)
+      return `<a href="${href}" style="${attrs.includes('data-wechat-callout') ? ST.linkPlain : ST.link}">${text}</a>`;
+    })
     .replace(/<sup>\[(\d+)\]<\/sup>/g, `<sup style="${ST.sup}">[$1]</sup>`)
     // 插件解析器给的公众号文章链接：不带样式的 <a>，粘进微信后由微信套自带样式（同插件版十字路口）
     .replace(/__WX_CARD__([\s\S]+?)__WX_SEP__([\s\S]*?)__WX_END__/g, (_, eUrl, eTitle) => {
